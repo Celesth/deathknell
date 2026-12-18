@@ -1,0 +1,400 @@
+#!/usr/bin/env bash
+# deathknell — control the Deathknell Quickshell over its IPC.
+set -euo pipefail
+
+CONFIG="${DEATHKNELL_CONFIG_NAME:-deathknell}"
+QS_BIN="${QS_BIN:-qs}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+CONFIG_FILE="${DEATHKNELL_CONFIG_FILE:-$CONFIG_HOME/deathknell/config.json}"
+
+if [[ -n "${DEATHKNELL_QS_PATH:-}" ]]; then
+    QS=("$QS_BIN" -p "$DEATHKNELL_QS_PATH")
+else
+    QS=("$QS_BIN" -c "$CONFIG")
+fi
+
+ipc() { "${QS[@]}" ipc call "$@"; }
+
+die() { printf 'deathknell: %s\n' "$*" >&2; exit 1; }
+
+running() { ipc bar status >/dev/null 2>&1; }
+
+wait_stopped() {
+    for _ in $(seq 1 40); do
+        running || return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+pretty() {
+    if command -v jq >/dev/null 2>&1; then
+        jq .
+    else
+        cat
+    fi
+}
+
+usage() {
+    cat <<EOF
+deathknell — qs shell control
+
+Usage: deathknell <command> [args]
+
+Shell
+  start                       Start the shell (daemonised, no duplicate)
+  stop                        Stop the shell
+  restart                     Restart the shell
+  status                      Show whether the shell is running
+  reload                      Reload the QML shell
+  quit                        Quit the shell
+  log                         Follow the shell log
+  version                     Versions
+  ipc <target> <fn> [args…]   Raw Quickshell IPC passthrough
+
+Bar / overlays
+  bar toggle|show|hide|status
+  settings toggle|show|hide
+  notifications toggle|open|close
+  notifications clear | dismiss <key> | dnd [on|off|toggle] | status
+  notifications send <summary> [body]
+  tray [items|count|activate <id>]
+  launcher toggle|open|close|status
+  wallpaper picker|close
+
+Wallpaper
+  wallpaper list              List wallpapers (numbered)
+  wallpaper set <index|path>  Apply by index from the list or by path
+  wallpaper next|prev|random
+  wallpaper current
+  wallpaper refresh
+  wallpaper dir [path]        Get or set the wallpaper directory
+  wallpaper tool [name]       Get or set auto|awww|hyprpaper|swaybg
+  wallpaper matugen [on|off|toggle]
+  wallpaper adjust [path]     Open the framing editor
+  wallpaper crop <x> <y>      Pan the crop (-1..1, 0 = centred)
+  wallpaper uncrop            Reset the current wallpaper's framing
+  wallpaper restore
+
+Audio
+  audio status
+  audio volume <0-100|+N|-N>
+  audio up [N] / audio down [N]
+  audio mute
+
+Media
+  media status|toggle|next|previous
+
+Recording
+  recording start [screen|region] [audio|noaudio|config]
+  recording toggle [screen|region] [audio|noaudio|config]
+  recording stop
+  recording status
+  recording screenshot [full|region]
+
+Configuration
+  config get <key>            e.g. bar.height
+  config set <key> <value>
+  config list                 Dump the whole config
+  config path
+  config edit                 Open config in \$EDITOR, then reload
+  config reload
+
+Theme
+  theme dark|light|toggle|status
+
+Environment
+  DEATHKNELL_CONFIG_NAME      Quickshell config name (default: deathknell)
+  DEATHKNELL_QS_PATH          Run against a source checkout instead of -c
+EOF
+}
+
+wallpaper_cmd() {
+    local sub="${1:-picker}"
+    shift || true
+    case "$sub" in
+        list)
+            ipc wallpaper list | awk 'NF { printf "%2d  %s\n", NR - 1, $0 }'
+            ;;
+        set | apply)
+            [[ $# -ge 1 ]] || die "usage: deathknell wallpaper set <index|path>"
+            ipc wallpaper set "$1"
+            ;;
+        next | prev | random | current | refresh | restore | close)
+            ipc wallpaper "$sub"
+            ;;
+        crop)
+            [[ $# -ge 2 ]] || die "usage: deathknell wallpaper crop <x> <y>"
+            ipc wallpaper crop "$1" "$2"
+            ;;
+        uncrop | cropreset)
+            ipc wallpaper uncrop
+            ;;
+        picker | open)
+            ipc wallpaper picker
+            ;;
+        adjust | frame)
+            ipc wallpaper adjust "${1:-}"
+            ;;
+        matugen)
+            ipc wallpaper matugen "${1:-toggle}"
+            ;;
+        tool)
+            ipc wallpaper tool "${1:-}"
+            ;;
+        dir | directory)
+            if [[ $# -lt 1 ]]; then
+                local out
+                out="$(ipc config get wallpaper.directory)"
+                if command -v jq >/dev/null 2>&1; then
+                    printf '%s' "$out" | jq -r .
+                else
+                    printf '%s\n' "$out" | sed 's/^"//; s/"$//'
+                fi
+                return
+            fi
+            ipc wallpaper dir "$*"
+            ;;
+        *)
+            die "unknown wallpaper command: $sub"
+            ;;
+    esac
+}
+
+audio_cmd() {
+    local sub="${1:-status}"
+    shift || true
+    case "$sub" in
+        status)
+            ipc audio status | pretty
+            ;;
+        volume | vol)
+            [[ $# -ge 1 ]] || die "usage: deathknell audio volume <0-100|+N|-N>"
+            ipc audio volume "$1" | pretty
+            ;;
+        up)
+            ipc audio up "${1:-5}" | pretty
+            ;;
+        down)
+            ipc audio down "${1:-5}" | pretty
+            ;;
+        mute | toggle)
+            ipc audio mute | pretty
+            ;;
+        *)
+            die "unknown audio command: $sub"
+            ;;
+    esac
+}
+
+recording_cmd() {
+    local sub="${1:-status}"
+    shift || true
+    case "$sub" in
+        start | record)
+            ipc recording start "${1:-screen}" "${2:-config}"
+            ;;
+        toggle)
+            ipc recording toggle "${1:-screen}" "${2:-config}"
+            ;;
+        stop)
+            ipc recording stop
+            ;;
+        status)
+            ipc recording status | pretty
+            ;;
+        screenshot | shot)
+            ipc recording screenshot "${1:-full}"
+            ;;
+        *)
+            die "unknown recording command: $sub"
+            ;;
+    esac
+}
+
+notifications_cmd() {
+    local sub="${1:-toggle}"
+    shift || true
+    case "$sub" in
+        toggle | open | close | clear)
+            ipc notifications "$sub"
+            ;;
+        status)
+            ipc notifications status | pretty
+            ;;
+        dismiss)
+            [[ $# -ge 1 ]] || die "usage: deathknell notifications dismiss <key>"
+            ipc notifications dismiss "$1"
+            ;;
+        dnd)
+            ipc notifications dnd "${1:-toggle}" | pretty
+            ;;
+        send | notify)
+            [[ $# -ge 1 ]] || die "usage: deathknell notifications send <summary> [body]"
+            local summary="$1"
+            shift || true
+            ipc notifications send "$summary" "$*"
+            ;;
+        *)
+            die "unknown notifications command: $sub"
+            ;;
+    esac
+}
+
+tray_cmd() {
+    local sub="${1:-items}"
+    shift || true
+    case "$sub" in
+        items | list)
+            ipc tray items | pretty
+            ;;
+        count)
+            ipc tray count
+            ;;
+        activate | open)
+            [[ $# -ge 1 ]] || die "usage: deathknell tray activate <id>"
+            ipc tray activate "$1"
+            ;;
+        *)
+            die "unknown tray command: $sub"
+            ;;
+    esac
+}
+
+config_cmd() {    local sub="${1:-list}"
+    shift || true
+    case "$sub" in
+        get)
+            [[ $# -ge 1 ]] || die "usage: deathknell config get <key>"
+            local out
+            out="$(ipc config get "$1")"
+            if command -v jq >/dev/null 2>&1; then
+                printf '%s' "$out" | jq -r 'if type == "string" then . elif . == null then "null" else tojson end'
+            else
+                printf '%s\n' "$out"
+            fi
+            ;;
+        set)
+            [[ $# -ge 2 ]] || die "usage: deathknell config set <key> <value>"
+            local key="$1"
+            shift
+            ipc config set "$key" "$*" | pretty
+            ;;
+        list | all)
+            ipc config list | pretty
+            ;;
+        path)
+            ipc config path
+            ;;
+        edit)
+            mkdir -p "$(dirname "$CONFIG_FILE")"
+            touch "$CONFIG_FILE"
+            "${EDITOR:-nano}" "$CONFIG_FILE"
+            ipc config reload
+            ;;
+        reload)
+            ipc config reload
+            ;;
+        *)
+            die "unknown config command: $sub"
+            ;;
+    esac
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+    help | -h | --help)
+        usage
+        ;;
+    start)
+        "${QS[@]}" -n -d
+        ;;
+    stop)
+        "${QS[@]}" kill >/dev/null 2>&1 || true
+        wait_stopped || true
+        ;;
+    restart)
+        "${QS[@]}" kill >/dev/null 2>&1 || true
+        wait_stopped || true
+        "${QS[@]}" -n -d
+        ;;
+    status)
+        if out="$(ipc bar status 2>/dev/null)" && [[ "$out" == \{* ]]; then
+            printf 'shell: running\n'
+            printf '%s\n' "$out" | pretty
+        else
+            printf 'shell: stopped\n'
+        fi
+        ;;
+    reload)
+        ipc shell reload
+        ;;
+    quit)
+        ipc shell quit
+        ;;
+    log)
+        exec "${QS[@]}" log
+        ;;
+    version)
+        printf 'deathknell 0.1.0\n'
+        "$QS_BIN" --version
+        ;;
+    bar)
+        sub="${1:-toggle}"
+        shift || true
+        case "$sub" in
+            toggle | status) ipc bar "$sub" ;;
+            show) ipc bar enable ;;
+            hide) ipc bar disable ;;
+            *) die "unknown bar command: $sub" ;;
+        esac
+        ;;
+    settings)
+        sub="${1:-toggle}"
+        case "$sub" in
+            toggle) ipc settings toggle ;;
+            show) ipc settings open ;;
+            hide) ipc settings close ;;
+            *) die "unknown settings command: $sub" ;;
+        esac
+        ;;
+    wallpaper | wall) wallpaper_cmd "$@" ;;
+    notifications | notif) notifications_cmd "$@" ;;
+    tray) tray_cmd "$@" ;;
+    launcher | launchers)
+        sub="${1:-toggle}"
+        case "$sub" in
+            toggle | open | close) ipc launcher "$sub" ;;
+            status) ipc launcher status | pretty ;;
+            *) die "unknown launcher command: $sub" ;;
+        esac
+        ;;
+    audio) audio_cmd "$@" ;;
+    media)
+        sub="${1:-status}"
+        case "$sub" in
+            status) ipc media status | pretty ;;
+            toggle | next | previous) ipc media "$sub" ;;
+            *) die "unknown media command: $sub" ;;
+        esac
+        ;;
+    recording | rec) recording_cmd "$@" ;;
+    config | cfg) config_cmd "$@" ;;
+    theme)
+        sub="${1:-status}"
+        case "$sub" in
+            dark | light | toggle) ipc theme mode "$sub" ;;
+            status) ipc theme status | pretty ;;
+            *) die "unknown theme command: $sub" ;;
+        esac
+        ;;
+    ipc)
+        [[ $# -ge 2 ]] || die "usage: deathknell ipc <target> <function> [args…]"
+        ipc "$@"
+        ;;
+    *)
+        die "unknown command: $cmd (try 'deathknell help')"
+        ;;
+esac

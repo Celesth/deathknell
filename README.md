@@ -1,0 +1,347 @@
+# deathknell
+
+A small, opinionated Quickshell configuration for Hyprland: a floating
+capsule bar, a wallpaper picker with matugen colouring, and one CLI for
+everything the shell can do.
+
+Built for **Quickshell 0.3.2** and **Hyprland 0.57**.
+
+```
+shell.qml
+├── modules/bar              floating capsule bar
+├── modules/wallpaper        full-screen wallpaper picker
+├── modules/settings         settings overlay
+├── modules/notifications    centre panel + toasts
+├── modules/launcher         SUPER launcher: floating app-icon molecular cloud
+├── services/                config, theme, wallpaper, audio, MPRIS, recording
+├── components/              capsule / switch / slider / text field primitives
+├── ipc/                     Quickshell IPC targets
+├── scripts/                 system glue (wallpaper, matugen, grim, wf-recorder)
+├── matugen/                   palette, kitty, starship, hyprland, fuzzel + GTK templates
+└── bin/deathknell           CLI
+```
+
+## Install
+
+```sh
+./install.sh
+deathknell start
+```
+
+`install.sh` symlinks this directory to
+`~/.config/quickshell/deathknell` and the CLI to `~/.local/bin/deathknell`.
+Uninstall with `./install.sh --uninstall`.
+
+### Start with Hyprland
+
+The live integration for this machine lives in `~/.config/hypr/deathknell/`
+(`core.lua`, `lifecycle.lua`, `bindings.lua`, `rules.lua`, plus a small
+fuzzel power menu). `~/.config/hypr/hyprland.lua` loads it with:
+
+```lua
+local source = debug.getinfo(1, "S").source
+local config_dir = source:sub(1, 1) == "@" and source:sub(2):match("(.*/)") or "./"
+package.path = config_dir .. "?.lua;" .. package.path
+
+require("deathknell.core")
+require("deathknell.lifecycle")
+require("deathknell.bindings")
+require("deathknell.rules")
+```
+
+The startup entry itself is:
+
+```lua
+hl.on("hyprland.start", function()
+    hl.exec_cmd("qs -c deathknell -n -d")
+end)
+```
+
+Classic `hyprland.conf`:
+
+```conf
+exec-once = qs -c deathknell -n -d
+```
+
+### Included keybinds
+
+```lua
+SUPER (tap)             deathknell launcher toggle
+SUPER + W               deathknell wallpaper picker
+SUPER + CTRL + T        deathknell wallpaper picker
+SUPER + CTRL + ALT + T  deathknell wallpaper random
+SUPER + I               deathknell settings toggle
+SUPER + A               deathknell settings show
+SUPER + B               deathknell bar toggle
+SUPER + N               deathknell notifications toggle
+SUPER + SHIFT + N       deathknell notifications dnd toggle
+SUPER + R               deathknell recording toggle screen config
+SUPER + CTRL + R        deathknell recording toggle screen config
+SUPER + SHIFT + R       deathknell recording toggle region config
+SUPER + SHIFT + S       deathknell recording screenshot region
+SUPER + CTRL + SHIFT + S deathknell recording screenshot full
+SUPER + CTRL + SHIFT + D deathknell theme toggle
+SUPER + CTRL + SHIFT + R deathknell restart
+```
+
+## The bar
+
+- Floating capsules with shadcn-ish borders and matugen-tinted surfaces.
+- Workspace pill: click a number to switch; occupied workspaces get an accent dot.
+- Centre title pill for the focused window on that monitor. Its width eases to
+  the new title, so longer app names grow the capsule instead of snapping.
+- MPRIS pill with artwork, title/artist, previous / play-pause / next. It lives
+  beside the title and morphs out of the title capsule's right edge when a
+  player appears, shrinking the title if the bar gets tight. Hidden (width 0)
+  when no player is present.
+- A quiet clock pill (`h:mm AM/PM · day date`; switch to 24-hour in Settings).
+- System tray capsule that only appears when an app publishes a StatusNotifier
+  icon. Left click activates, right click opens the app's DBus menu (or
+  secondary-activates), the wheel scrolls (e.g. mixer volume).
+- Notification bell with an unread badge. Left click opens the notification
+  centre, right click toggles do-not-disturb.
+- Wallpaper button that opens the picker, and a settings button for the shell.
+
+The bar stores its settings in `~/.config/deathknell/config.json`
+(created on first start). The settings overlay has a **UI size** slider that
+scales the bar, wallpaper picker and settings panel live.
+
+## Launcher
+
+Tap **SUPER** (either side) to open deathknell's own launcher centred at the
+pointer's position. The apps from the XDG `.desktop` entries float as a liquid
+molecular cloud of icon bubbles around a central search capsule: springs pull
+them into a phyllotaxis pool, soft collisions keep them apart, a slow slosh
+field drifts them like molecules in liquid, and faint accent bonds connect
+neighbours.
+
+Type in the capsule to filter; matching apps condense into rings around the
+capsule with the best match highlighted and the rest dim into the background
+(empty ring when nothing matches). `↑` / `↓`, `Tab` / `Shift + Tab` cycle the
+results, `Enter` launches the highlighted (or hovered) app, clicking a bubble
+launches it, and `Esc` or clicking outside closes the launcher. With no query,
+hovering a bubble shows its name/comment and clicking launches it; the whole
+overlay is drawn on the monitor under the pointer.
+
+`deathknell launcher toggle|open|close|status` drives the same overlay; `SUPER`
+is bound to `deathknell launcher toggle`.
+
+## Notifications
+
+deathknell owns `org.freedesktop.Notifications` while it runs, so
+`notify-send`, browsers, chat apps and so on show up in the shell:
+
+- **Toasts** appear under the bell for a few seconds (configurable via
+  `notifications.toastTimeout`). Click one to open the centre; the × hides just
+  that toast. Critical notifications use the error colour and ignore DND.
+- The **centre** (`SUPER + N` or the bell) keeps up to
+  `notifications.maxHistory` notifications with app icon, body, timestamp and
+  any action buttons. `Clear all` empties it, `×` dismisses one.
+- **Do not disturb** (toggle in the centre, right-click the bell, or
+  `SUPER + SHIFT + N`) stops toasts while still recording history.
+- Escape closes the panel. The badge clears when the centre is opened.
+
+Tracked notifications survive `deathknell reload` via Quickshell's
+`keepOnReload`, but the in-memory history is rebuilt after a full restart.
+
+## System tray
+
+The tray capsule is provided by `Quickshell.Services.SystemTray`: Quickshell
+registers the StatusNotifier host/watcher, so any SNI app (blueman, Nextcloud,
+Steam, ...) appears automatically — no extra daemon. It hides itself (width 0)
+when there are no items or when `bar.showTray` is off.
+
+## Wallpaper picker
+
+`deathknell wallpaper picker` (or the gear → Browse) opens a full-screen
+selector over the default directory:
+
+```
+~/Pictures/Wallpapers
+```
+
+Click a thumbnail to apply it, double-click to apply and close. Search filters
+by filename. The picker shows the current wallpaper and the active backend.
+
+**Right-click a thumbnail** to open the framing editor: drag the image
+horizontally/vertically, with rule-of-thirds guides, then press Apply. The
+offset is stored per wallpaper and is rendered with ImageMagick into
+`~/.cache/deathknell/crops/` so every backend (awww, hyprpaper, swaybg) sees
+the same framing. `deathknell wallpaper adjust [path]` opens the same editor
+from a script.
+
+Backends are detected automatically in this order:
+
+1. `awww` (starts `awww-daemon` if it is not running)
+2. `hyprpaper`
+3. `swaybg`
+
+You can force one in settings or with
+`deathknell wallpaper tool awww`.
+
+### Matugen
+
+With `wallpaper.matugen` on (default), applying a wallpaper runs matugen and
+writes a compact palette to `~/.cache/deathknell/colors.json`. The shell watches
+that file, so the bar, picker and settings recolour immediately. The template is
+`matugen/colors.template`; add keys there if you want more colours exposed.
+
+The same run also themes the terminal stack:
+
+- `matugen/kitty.template` → `~/.config/kitty/deathknell-colors.conf`
+  (included from `~/.config/kitty/kitty.conf`). Foreground, background,
+  cursor, selection, borders, tabs and the 16 ANSI colours follow the wallpaper.
+- `matugen/starship.toml.template` → `~/.config/starship.toml`, a two-line
+  prompt (directory · git branch/status · right-aligned clock · `❯`) built on a
+  matugen-derived `deathknell` palette.
+- `matugen/hyprland.lua.template` → `~/.cache/deathknell/hyprland.lua`, loaded
+  by `~/.config/hypr/deathknell/core.lua`. It supplies the 2px window borders
+  (a primary→tertiary gradient for the active window, muted outline for
+  inactive), group borders, shadow colour and background colour. The script
+  runs `hyprctl reload config-only` after writing the palette so borders update
+  live without reloading monitors.
+- `matugen/fuzzel.ini.template` → `~/.config/fuzzel/deathknell.ini`. The script
+  creates `~/.config/fuzzel/fuzzel.ini` the first time with a single
+  `include=~/.config/fuzzel/deathknell.ini`, so fuzzel inherits the bar's
+  capsule look: 14px radius, 2px outline-variant border, matugen surfaces and a
+  primary-container selection.
+- `matugen/gtk.css.template` → `~/.config/gtk-3.0/deathknell.css` and
+  `~/.config/gtk-4.0/deathknell.css`, defining the libadwaita/adw-gtk3 and
+  classic GTK named colours from the same palette, plus rounded popovers/menus.
+  The script points both `gtk.css` files at the generated stylesheet (replacing
+  an older theme import when present and backing the old file up).
+
+These files are rewritten on every wallpaper change, so hand edits are
+overwritten; keep customisations in the templates instead.
+
+`~/Pictures/Wallpapers/default-wallpaper.png` is preferred on first launch if
+no wallpaper is configured. If awww is already displaying something, the shell
+adopts that image instead of changing it.
+
+## CLI
+
+Everything goes through Quickshell IPC:
+
+```sh
+deathknell start | stop | restart | status | reload | quit
+
+deathknell bar toggle|show|hide|status
+deathknell settings toggle|show|hide
+deathknell notifications toggle|open|close
+deathknell notifications clear|dismiss <key>|dnd [on|off|toggle]|status
+deathknell notifications send <summary> [body]
+deathknell tray items|count|activate <id>
+deathknell launcher toggle|open|close|status
+
+deathknell wallpaper list
+deathknell wallpaper set 3
+deathknell wallpaper set ~/Pictures/Wallpapers/foo.png
+deathknell wallpaper next|prev|random|current
+deathknell wallpaper dir ~/Pictures/Wallpapers
+deathknell wallpaper tool auto|awww|hyprpaper|swaybg
+deathknell wallpaper matugen on|off|toggle
+deathknell wallpaper adjust [path]
+deathknell wallpaper crop 0.3 -0.4
+deathknell wallpaper uncrop
+
+deathknell audio status
+deathknell audio volume 45
+deathknell audio volume +5
+deathknell audio up 10
+deathknell audio mute
+
+deathknell media status|toggle|next|previous
+
+deathknell recording start screen
+deathknell recording start region audio
+deathknell recording toggle screen
+deathknell recording stop
+deathknell recording screenshot full|region
+
+deathknell config get bar.height
+deathknell config set wallpaper.directory '~/Pictures/Wallpapers'
+deathknell config list
+deathknell config edit
+
+deathknell theme dark|light|toggle|status
+deathknell ipc <target> <function> [args…]
+```
+
+`status` commands print JSON, so they compose with `jq`:
+
+```sh
+deathknell audio status | jq -r .volume
+```
+
+## Configuration
+
+`~/.config/deathknell/config.json`:
+
+```json
+{
+  "bar": {
+    "height": 40,
+    "margin": 8,
+    "showMedia": true,
+    "showTitle": true,
+    "showTray": true,
+    "showNotifications": true,
+    "clock12h": true
+  },
+  "wallpaper": {
+    "directory": "~/Pictures/Wallpapers",
+    "tool": "auto",
+    "current": "",
+    "restoreOnStart": true,
+    "matugen": true,
+    "crops": {}
+  },
+  "theme": {
+    "mode": "dark",
+    "type": "scheme-tonal-spot",
+    "prefer": "saturation"
+  },
+  "ui": {
+    "scale": 1.0
+  },
+  "audio": { "step": 5 },
+  "recording": {
+    "directory": "~/Videos/Recordings",
+    "screenshots": "~/Pictures/Screenshots",
+    "audio": false,
+    "framerate": 60
+  },
+  "notifications": {
+    "dnd": false,
+    "toastTimeout": 5,
+    "maxHistory": 40
+  }
+}
+```
+
+The settings overlay edits the common values. `config set` accepts dotted keys;
+booleans and numbers are coerced automatically.
+
+## Hyprland layer rules
+
+The live config already keeps the shell's surfaces still and blurs behind the
+picker/settings overlays. If you are starting from scratch:
+
+```lua
+hl.layer_rule({ name = "deathknell-no-anim", match = { namespace = "^deathknell-" }, no_anim = true })
+hl.layer_rule({ name = "deathknell-overlay-blur", match = { namespace = "^deathknell-(wallpaper|settings)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35 })
+hl.layer_rule({ name = "deathknell-bar", blur = true })
+```
+
+(Use the equivalent `layerrule = blur, deathknell-bar` form in
+`hyprland.conf`.)
+
+## Requirements
+
+- `quickshell` (0.3+), Qt 6, a Nerd Font (`JetBrainsMono Nerd Font` is used for icons)
+- one of `awww`, `hyprpaper`, `swaybg`
+- `matugen` for wallpaper-derived colours
+- `imagemagick` (`magick`) for wallpaper framing/cropping
+- `wpctl` (PipeWire/WirePlumber) for volume
+- `grim` + `slurp` for screenshots, `wf-recorder` for recording
+- `jq` is optional and used to prettify CLI JSON
