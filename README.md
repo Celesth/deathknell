@@ -336,6 +336,26 @@ hl.layer_rule({ name = "deathknell-bar", blur = true })
 (Use the equivalent `layerrule = blur, deathknell-bar` form in
 `hyprland.conf`.)
 
+## Cursor motion blur
+
+The compositor can draw afterimage motion blur for the pointer with the
+[hyprland-pointer-blur](https://github.com/OmarHesham2356/hyprland-pointer-blur)
+plugin (built for Hyprland 0.57.2). It is installed under
+`~/.local/share/deathknell/plugins/pointer-blur/` and loaded at login from
+`~/.config/hypr/deathknell/lifecycle.lua`.
+
+```sh
+hyprctl plugin load "$HOME/.local/share/deathknell/plugins/pointer-blur/pointer-blur.so"
+hyprctl plugin unload "$HOME/.local/share/deathknell/plugins/pointer-blur/pointer-blur.so"
+```
+
+The plugin reads `HYPR_POINTER_BLUR_TRAIL_MS` (default `32`),
+`HYPR_POINTER_BLUR_OPACITY` (default `0.55`) and
+`HYPR_POINTER_BLUR_HIDE_SPEED` (default `2400`, `0` disables hiding the real
+cursor) at load time. Those variables come from Hyprland's environment, so set
+them before the compositor starts, then unload and reload the plugin. Rebuild
+it with `make` in that directory after a Hyprland upgrade.
+
 ## Requirements
 
 - `quickshell` (0.3+), Qt 6, a Nerd Font (`JetBrainsMono Nerd Font` is used for icons)

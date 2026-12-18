@@ -11,7 +11,9 @@ mkdir -p "$(dirname -- "$file")"
 
 if [[ "$mode" == "region" ]]; then
     command -v slurp >/dev/null 2>&1 || { echo "slurp is not installed" >&2; exit 3; }
-    geom="$(slurp)" || exit 1
+    # Quickshell children inherit an open stdin pipe; slurp reads it and never
+    # reaches Wayland unless stdin is a terminal/closed.
+    geom="$(slurp </dev/null)" || exit 1
     grim -g "$geom" "$file"
 else
     grim "$file"
