@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import qs.services
@@ -14,17 +15,50 @@ PanelWindow {
     readonly property bool open: UiState.settingsOpen
         && UiState.overlayScreen === win.screenName
     readonly property real uiScale: Theme.scale
-    readonly property int panelWidth: Math.min(560, (win.width - 80) / win.uiScale)
-    readonly property int panelHeight: Math.min(760, (win.height - 80) / win.uiScale)
+    readonly property int panelWidth: Math.min(660, (win.width - 80) / win.uiScale)
+    readonly property int panelHeight: Math.min(800, (win.height - 80) / win.uiScale)
+
+    property string query: ""
+
+    readonly property string secAppearance: "appearance"
+    readonly property string secWallpaper: "wallpaper"
+    readonly property string secAudio: "audio"
+    readonly property string secRecording: "recording"
+
+    function matches(text) {
+        const q = win.query.trim().toLowerCase();
+        if (q.length === 0)
+            return true;
+        const hay = String(text).toLowerCase();
+        const tokens = q.split(/\s+/);
+        for (let i = 0; i < tokens.length; ++i) {
+            if (hay.indexOf(tokens[i]) === -1)
+                return false;
+        }
+        return true;
+    }
+
+    function resetSearch() {
+        win.query = "";
+        searchInput.text = "";
+        body.contentY = 0;
+    }
+
+    function clearSearch() {
+        win.resetSearch();
+        searchInput.forceActiveFocus();
+    }
 
     function grabFocus() {
         if (win.open)
-            scope.forceActiveFocus();
+            Qt.callLater(searchInput.forceActiveFocus);
     }
 
     onOpenChanged: {
-        if (win.open)
+        if (win.open) {
+            win.resetSearch();
             Qt.callLater(win.grabFocus);
+        }
     }
     onVisibleChanged: if (win.visible) Qt.callLater(win.grabFocus)
 
@@ -61,11 +95,16 @@ PanelWindow {
         anchors.fill: parent
         focus: win.open
 
-        Keys.onEscapePressed: UiState.closeSettings()
+        Keys.onEscapePressed: {
+            if (win.query.length > 0)
+                win.clearSearch();
+            else
+                UiState.closeSettings();
+        }
 
         Rectangle {
             anchors.fill: parent
-            color: Theme.alpha("#000000", 0.46)
+            color: Theme.alpha("#000000", 0.5)
 
             MouseArea {
                 anchors.fill: parent
@@ -79,10 +118,10 @@ PanelWindow {
             height: win.panelHeight
             anchors.centerIn: parent
             scale: win.uiScale
-            radius: 24
-            color: Theme.alpha(Theme.surface, 0.97)
+            radius: 28
+            color: Theme.alpha(Theme.canvas, 0.98)
             border.width: 1
-            border.color: Theme.alpha(Theme.border, 0.85)
+            border.color: Theme.alpha(Theme.border, 0.75)
 
             MouseArea { anchors.fill: parent }
 
@@ -95,9 +134,26 @@ PanelWindow {
                     width: parent.width
                     spacing: 12
 
+                    Rectangle {
+                        width: 38
+                        height: 38
+                        radius: 13
+                        color: Theme.alpha(Theme.accentContainer, 0.8)
+                        anchors.verticalCenter: parent.verticalCenter
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰒓"
+                            color: Theme.onAccentContainer
+                            font.family: Theme.iconFont
+                            font.pixelSize: 19
+                        }
+                    }
+
                     Column {
-                        width: header.width - closeBtn.width - 12
-                        spacing: 3
+                        width: header.width - closeBtn.width - 38 - 24
+                        spacing: 2
+                        anchors.verticalCenter: parent.verticalCenter
 
                         Text {
                             text: "Settings"
@@ -121,9 +177,111 @@ PanelWindow {
                         id: closeBtn
                         icon: "󰅖"
                         iconSize: 16
-                        buttonSize: 32
+                        buttonSize: 34
                         bordered: true
+                        anchors.verticalCenter: parent.verticalCenter
                         onClicked: UiState.closeSettings()
+                    }
+                }
+
+                // Centred global settings search.
+                Rectangle {
+                    id: searchBox
+                    width: Math.min(480, parent.width)
+                    height: 44
+                    anchors.top: header.bottom
+                    anchors.topMargin: 16
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    radius: height / 2
+                    color: Theme.alpha(Theme.surface, 0.96)
+                    border.width: searchInput.activeFocus ? 1.5 : 1
+                    border.color: searchInput.activeFocus
+                        ? Theme.alpha(Theme.accent, 0.9)
+                        : Theme.alpha(Theme.border, 0.55)
+
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: 1.5
+                        radius: parent.radius - 1.5
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.035)
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 8
+                        spacing: 10
+
+                        Text {
+                            text: "󰍉"
+                            color: searchInput.activeFocus || win.query.length > 0
+                                ? Theme.accent : Theme.muted
+                            font.family: Theme.iconFont
+                            font.pixelSize: 18
+                            Layout.alignment: Qt.AlignVCenter
+                            Behavior on color { ColorAnimation { duration: 140 } }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+
+                            TextInput {
+                                id: searchInput
+                                anchors.fill: parent
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.text
+                                selectionColor: Theme.alpha(Theme.accent, 0.45)
+                                selectedTextColor: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 14
+                                font.weight: Font.Medium
+                                clip: true
+                                selectByMouse: true
+                                text: win.query
+
+                                onTextChanged: {
+                                    if (win.query !== text) {
+                                        win.query = text;
+                                        body.contentY = 0;
+                                    }
+                                }
+
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_Escape) {
+                                        if (win.query.length > 0)
+                                            win.clearSearch();
+                                        else
+                                            UiState.closeSettings();
+                                        event.accepted = true;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                visible: searchInput.text.length === 0
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Search settings"
+                                color: Theme.alpha(Theme.muted, 0.85)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 14
+                            }
+                        }
+
+                        IconButton {
+                            visible: win.query.length > 0
+                            icon: "󰅖"
+                            iconSize: 13
+                            buttonSize: 28
+                            bordered: true
+                            Layout.alignment: Qt.AlignVCenter
+                            onClicked: win.clearSearch()
+                        }
                     }
                 }
 
@@ -170,8 +328,8 @@ PanelWindow {
 
                 Flickable {
                     id: body
-                    anchors.top: header.bottom
-                    anchors.topMargin: 18
+                    anchors.top: searchBox.bottom
+                    anchors.topMargin: 16
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: footer.top
@@ -183,321 +341,423 @@ PanelWindow {
 
                     Column {
                         id: column
-                        width: body.width - 10
-                        spacing: 14
+                        width: body.width - 8
+                        spacing: 12
 
-                        Text {
-                            text: "APPEARANCE"
-                            color: Theme.muted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 9
-                            font.letterSpacing: 1.4
-                            font.weight: Font.DemiBold
-                        }
-
-                        SettingRow {
+                        // ── Appearance ──────────────────────────────────────
+                        SettingsCard {
+                            id: cardAppearance
                             width: column.width
-                            label: "Bar"
-                            description: "Show the floating capsule bar"
+                            icon: "󰒓"
+                            title: "Appearance"
+                            subtitle: "Bar, theme and shell surfaces"
+                            visible: rowBar.visible || rowTray.visible || rowBell.visible
+                                || rowClock.visible || rowDnd.visible || rowMatugen.visible
+                                || rowUiScale.visible || rowThemeMode.visible
 
-                            ToggleSwitch {
-                                checked: UiState.barVisible
-                                onToggled: checked => UiState.barVisible = checked
+                            SettingRow {
+                                id: rowBar
+                                label: "Bar"
+                                description: "Show the floating capsule bar"
+                                keywords: "bar capsule top panel show hide visible"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                ToggleSwitch {
+                                    checked: UiState.barVisible
+                                    onToggled: checked => UiState.barVisible = checked
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowTray
+                                label: "System tray"
+                                description: "Show StatusNotifier icons in the bar"
+                                keywords: "tray statusnotifier icons notification area"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                ToggleSwitch {
+                                    checked: Config.bar.showTray !== false
+                                    onToggled: checked => Config.set("bar.showTray", checked)
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowBell
+                                label: "Notification bell"
+                                description: "Bar button with unread count · right-click DND"
+                                keywords: "bell notifications unread count dnd"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                ToggleSwitch {
+                                    checked: Config.bar.showNotifications !== false
+                                    onToggled: checked => Config.set("bar.showNotifications", checked)
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowClock
+                                label: "12-hour clock"
+                                description: "Off uses 24-hour time"
+                                keywords: "clock time 12 24 hour format"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                ToggleSwitch {
+                                    checked: Config.bar.clock12h !== false
+                                    onToggled: checked => Config.set("bar.clock12h", checked)
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowDnd
+                                label: "Do not disturb"
+                                description: "Keep notifications in the centre, hide toasts"
+                                keywords: "dnd do not disturb notifications mute toasts silence"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                ToggleSwitch {
+                                    checked: NotificationService.dnd
+                                    onToggled: checked => NotificationService.setDnd(checked)
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowMatugen
+                                label: "Matugen colours"
+                                description: "Tint the shell from the current wallpaper"
+                                keywords: "matugen color colour wallpaper palette theme tint dynamic"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                ToggleSwitch {
+                                    checked: Config.wallpaper.matugen
+                                    onToggled: checked => WallpaperService.setMatugen(checked)
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowUiScale
+                                label: "UI size"
+                                description: "Scale the bar, picker and settings"
+                                keywords: "scale size zoom ui interface larger smaller"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                Slider {
+                                    width: 150
+                                    from: 0.75
+                                    to: 1.75
+                                    value: Config.ui.scale
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    onMoved: v => Config.set("ui.scale",
+                                        Math.round(v * 100) / 100)
+                                }
+
+                                Text {
+                                    width: 44
+                                    text: Math.round(Config.ui.scale * 100) + "%"
+                                    color: Theme.text
+                                    font.family: Theme.monoFont
+                                    font.pixelSize: 11
+                                    horizontalAlignment: Text.AlignRight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowThemeMode
+                                label: "Theme mode"
+                                description: "Matugen target and fallback palette"
+                                keywords: "theme mode dark light palette appearance"
+                                visible: win.matches(win.secAppearance + " " + label + " "
+                                    + description + " " + keywords)
+
+                                CapsuleButton {
+                                    label: "Dark"
+                                    active: Config.theme.mode === "dark"
+                                    buttonHeight: 30
+                                    onClicked: WallpaperService.setThemeMode("dark")
+                                }
+
+                                CapsuleButton {
+                                    label: "Light"
+                                    active: Config.theme.mode === "light"
+                                    buttonHeight: 30
+                                    onClicked: WallpaperService.setThemeMode("light")
+                                }
                             }
                         }
 
-                        SettingRow {
+                        // ── Wallpaper ───────────────────────────────────────
+                        SettingsCard {
+                            id: cardWallpaper
                             width: column.width
-                            label: "System tray"
-                            description: "Show StatusNotifier icons in the bar"
+                            icon: "󰸉"
+                            title: "Wallpaper"
+                            subtitle: "Desktop background and picker"
+                            visible: rowDirectory.visible || rowBackend.visible || rowPicker.visible
 
-                            ToggleSwitch {
-                                checked: Config.bar.showTray !== false
-                                onToggled: checked => Config.set("bar.showTray", checked)
+                            SettingRow {
+                                id: rowDirectory
+                                label: "Directory"
+                                description: WallpaperService.directory
+                                keywords: "wallpaper directory folder path location"
+                                visible: win.matches(win.secWallpaper + " " + label + " "
+                                    + description + " " + keywords)
+
+                                TextField {
+                                    id: dirField
+                                    width: 200
+                                    height: 30
+                                    text: WallpaperService.directory
+                                    placeholderText: "~/Pictures/Wallpapers"
+                                    onAccepted: win.setDirectory()
+                                }
+
+                                CapsuleButton {
+                                    label: "Set"
+                                    buttonHeight: 30
+                                    onClicked: win.setDirectory()
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowBackend
+                                label: "Backend"
+                                description: "Detected: " + (WallpaperService.detectedTool || "…")
+                                keywords: "backend tool awww hyprpaper swaybg engine"
+                                visible: win.matches(win.secWallpaper + " " + label + " "
+                                    + description + " " + keywords)
+
+                                Text {
+                                    text: WallpaperService.configuredTool
+                                    color: Theme.muted
+                                    font.family: Theme.monoFont
+                                    font.pixelSize: 11
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                CapsuleButton {
+                                    label: "Cycle"
+                                    icon: "󰦨"
+                                    buttonHeight: 30
+                                    onClicked: win.cycleBackend()
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowPicker
+                                label: "Wallpaper picker"
+                                description: "Browse the directory and apply with one click"
+                                keywords: "wallpaper picker browser gallery chooser apply"
+                                visible: win.matches(win.secWallpaper + " " + label + " "
+                                    + description + " " + keywords)
+
+                                CapsuleButton {
+                                    label: "Browse"
+                                    icon: "󰸉"
+                                    buttonHeight: 30
+                                    onClicked: UiState.openWallpaper(win.screen.name)
+                                }
                             }
                         }
 
-                        SettingRow {
+                        // ── Audio ───────────────────────────────────────────
+                        SettingsCard {
+                            id: cardAudio
                             width: column.width
-                            label: "Notification bell"
-                            description: "Bar button with unread count · right-click DND"
+                            icon: "󰕾"
+                            title: "Audio"
+                            subtitle: "Default output volume"
+                            visible: rowVolume.visible
 
-                            ToggleSwitch {
-                                checked: Config.bar.showNotifications !== false
-                                onToggled: checked => Config.set("bar.showNotifications", checked)
+                            SettingRow {
+                                id: rowVolume
+                                label: "Output volume"
+                                description: AudioService.present
+                                    ? (AudioService.muted ? "Muted" : "Default output")
+                                    : "No PipeWire sink found"
+                                keywords: "audio sound volume speaker mute output sink pipewire"
+                                visible: win.matches(win.secAudio + " " + label + " "
+                                    + description + " " + keywords)
+
+                                IconButton {
+                                    icon: AudioService.muted ? "󰝟" : AudioService.icon
+                                    iconSize: 16
+                                    buttonSize: 30
+                                    bordered: true
+                                    enabled: AudioService.present
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    onClicked: AudioService.toggleMute()
+                                }
+
+                                Slider {
+                                    width: 150
+                                    from: 0
+                                    to: 1
+                                    value: AudioService.volume
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    onMoved: v => AudioService.setVolume(v)
+                                }
+
+                                Text {
+                                    width: 36
+                                    text: AudioService.percent + "%"
+                                    color: Theme.text
+                                    font.family: Theme.monoFont
+                                    font.pixelSize: 11
+                                    horizontalAlignment: Text.AlignRight
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
                             }
                         }
 
-                        SettingRow {
+                        // ── Recording ───────────────────────────────────────
+                        SettingsCard {
+                            id: cardRecording
                             width: column.width
-                            label: "12-hour clock"
-                            description: "Off uses 24-hour time"
+                            icon: "󰑊"
+                            title: "Recording"
+                            subtitle: "Screen capture, screenshots and audio"
+                            visible: rowScreenRec.visible || rowScreenshots.visible
+                                || rowRecAudio.visible
 
-                            ToggleSwitch {
-                                checked: Config.bar.clock12h !== false
-                                onToggled: checked => Config.set("bar.clock12h", checked)
+                            SettingRow {
+                                id: rowScreenRec
+                                label: "Screen recording"
+                                description: RecordingService.active
+                                    ? ("Recording " + Util.clock(RecordingService.elapsed)
+                                        + " · " + Util.basename(RecordingService.output))
+                                    : "wf-recorder · output in " + Config.recording.directory
+                                keywords: "screen recording video record wf-recorder capture stop"
+                                visible: win.matches(win.secRecording + " " + label + " "
+                                    + description + " " + keywords)
+
+                                CapsuleButton {
+                                    label: "Screen"
+                                    icon: "󰑊"
+                                    buttonHeight: 30
+                                    enabled: !RecordingService.active
+                                    onClicked: RecordingService.start("screen", "config")
+                                }
+
+                                CapsuleButton {
+                                    label: "Region"
+                                    icon: "󰩭"
+                                    buttonHeight: 30
+                                    enabled: !RecordingService.active
+                                    onClicked: RecordingService.start("region", "config")
+                                }
+
+                                CapsuleButton {
+                                    label: "Stop"
+                                    buttonHeight: 30
+                                    enabled: RecordingService.active
+                                    onClicked: RecordingService.stop()
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowScreenshots
+                                label: "Screenshots"
+                                description: RecordingService.lastScreenshot.length > 0
+                                    ? Util.basename(RecordingService.lastScreenshot)
+                                    : "grim + slurp · saved in " + Config.recording.screenshots
+                                keywords: "screenshot capture image grim slurp full region"
+                                visible: win.matches(win.secRecording + " " + label + " "
+                                    + description + " " + keywords)
+
+                                CapsuleButton {
+                                    label: "Full"
+                                    icon: "󰹑"
+                                    buttonHeight: 30
+                                    onClicked: RecordingService.screenshot("full")
+                                }
+
+                                CapsuleButton {
+                                    label: "Region"
+                                    icon: "󰩭"
+                                    buttonHeight: 30
+                                    onClicked: RecordingService.screenshot("region")
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowRecAudio
+                                label: "Record audio"
+                                description: "Include the default microphone/source"
+                                keywords: "audio microphone mic sound record voice"
+                                visible: win.matches(win.secRecording + " " + label + " "
+                                    + description + " " + keywords)
+
+                                ToggleSwitch {
+                                    checked: Config.recording.audio
+                                    onToggled: checked => Config.set("recording.audio", checked)
+                                }
                             }
                         }
+                    }
+                }
 
-                        SettingRow {
-                            width: column.width
-                            label: "Do not disturb"
-                            description: "Keep notifications in the centre, hide toasts"
+                // Empty search state.
+                Item {
+                    visible: !cardAppearance.visible && !cardWallpaper.visible
+                        && !cardAudio.visible && !cardRecording.visible
+                    anchors.top: searchBox.bottom
+                    anchors.topMargin: 16
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: footer.top
+                    anchors.bottomMargin: 14
 
-                            ToggleSwitch {
-                                checked: NotificationService.dnd
-                                onToggled: checked => NotificationService.setDnd(checked)
-                            }
-                        }
+                    Column {
+                        anchors.centerIn: parent
+                        spacing: 10
 
-                        SettingRow {
-                            width: column.width
-                            label: "Matugen colours"
-                            description: "Tint the shell from the current wallpaper"
-
-                            ToggleSwitch {
-                                checked: Config.wallpaper.matugen
-                                onToggled: checked => WallpaperService.setMatugen(checked)
-                            }
-                        }
-
-                        SettingRow {
-                            width: column.width
-                            label: "UI size"
-                            description: "Scale the bar, picker and settings"
-
-                            Slider {
-                                width: 150
-                                from: 0.75
-                                to: 1.75
-                                value: Config.ui.scale
-                                anchors.verticalCenter: parent.verticalCenter
-                                onMoved: v => Config.set("ui.scale",
-                                    Math.round(v * 100) / 100)
-                            }
+                        Rectangle {
+                            width: 56
+                            height: 56
+                            radius: 20
+                            color: Theme.alpha(Theme.surfaceHigh, 0.7)
+                            anchors.horizontalCenter: parent.horizontalCenter
 
                             Text {
-                                width: 44
-                                text: Math.round(Config.ui.scale * 100) + "%"
-                                color: Theme.text
-                                font.family: Theme.monoFont
-                                font.pixelSize: 11
-                                horizontalAlignment: Text.AlignRight
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-
-                        SettingRow {
-                            width: column.width
-                            label: "Theme mode"
-                            description: "Matugen target and fallback palette"
-
-                            CapsuleButton {
-                                label: "Dark"
-                                active: Config.theme.mode === "dark"
-                                buttonHeight: 30
-                                onClicked: WallpaperService.setThemeMode("dark")
-                            }
-
-                            CapsuleButton {
-                                label: "Light"
-                                active: Config.theme.mode === "light"
-                                buttonHeight: 30
-                                onClicked: WallpaperService.setThemeMode("light")
-                            }
-                        }
-
-                        Divider { width: column.width }
-
-                        Text {
-                            text: "WALLPAPER"
-                            color: Theme.muted
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 9
-                            font.letterSpacing: 1.4
-                            font.weight: Font.DemiBold
-                        }
-
-                        SettingRow {
-                            width: column.width
-                            label: "Directory"
-                            description: WallpaperService.directory
-
-                            TextField {
-                                id: dirField
-                                width: 200
-                                height: 30
-                                text: WallpaperService.directory
-                                placeholderText: "~/Pictures/Wallpapers"
-                                onAccepted: win.setDirectory()
-                            }
-
-                            CapsuleButton {
-                                label: "Set"
-                                buttonHeight: 30
-                                onClicked: win.setDirectory()
-                            }
-                        }
-
-                        SettingRow {
-                            width: column.width
-                            label: "Backend"
-                            description: "Detected: " + (WallpaperService.detectedTool || "…")
-
-                            Text {
-                                text: WallpaperService.configuredTool
+                                anchors.centerIn: parent
+                                text: "󰍉"
                                 color: Theme.muted
-                                font.family: Theme.monoFont
-                                font.pixelSize: 11
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-
-                            CapsuleButton {
-                                label: "Cycle"
-                                icon: "󰦨"
-                                buttonHeight: 30
-                                onClicked: win.cycleBackend()
+                                font.family: Theme.iconFont
+                                font.pixelSize: 24
                             }
                         }
-
-                        SettingRow {
-                            width: column.width
-                            label: "Wallpaper picker"
-                            description: "Browse the directory and apply with one click"
-
-                            CapsuleButton {
-                                label: "Browse"
-                                icon: "󰸉"
-                                buttonHeight: 30
-                                onClicked: UiState.openWallpaper(win.screen.name)
-                            }
-                        }
-
-                        Divider { width: column.width }
 
                         Text {
-                            text: "AUDIO"
-                            color: Theme.muted
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "No settings found"
+                            color: Theme.text
                             font.family: Theme.fontFamily
-                            font.pixelSize: 9
-                            font.letterSpacing: 1.4
-                            font.weight: Font.DemiBold
+                            font.pixelSize: 14
+                            font.weight: Font.Medium
                         }
-
-                        SettingRow {
-                            width: column.width
-                            label: "Output volume"
-                            description: AudioService.present
-                                ? (AudioService.muted ? "Muted" : "Default output")
-                                : "No PipeWire sink found"
-
-                            IconButton {
-                                icon: AudioService.muted ? "󰝟" : AudioService.icon
-                                iconSize: 16
-                                buttonSize: 30
-                                bordered: true
-                                enabled: AudioService.present
-                                anchors.verticalCenter: parent.verticalCenter
-                                onClicked: AudioService.toggleMute()
-                            }
-
-                            Slider {
-                                width: 150
-                                from: 0
-                                to: 1
-                                value: AudioService.volume
-                                anchors.verticalCenter: parent.verticalCenter
-                                onMoved: v => AudioService.setVolume(v)
-                            }
-
-                            Text {
-                                width: 36
-                                text: AudioService.percent + "%"
-                                color: Theme.text
-                                font.family: Theme.monoFont
-                                font.pixelSize: 11
-                                horizontalAlignment: Text.AlignRight
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-
-                        Divider { width: column.width }
 
                         Text {
-                            text: "RECORDING"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "Try another keyword or clear the search."
                             color: Theme.muted
                             font.family: Theme.fontFamily
-                            font.pixelSize: 9
-                            font.letterSpacing: 1.4
-                            font.weight: Font.DemiBold
+                            font.pixelSize: 11
                         }
 
-                        SettingRow {
-                            width: column.width
-                            label: "Screen recording"
-                            description: RecordingService.active
-                                ? ("Recording " + Util.clock(RecordingService.elapsed)
-                                    + " · " + Util.basename(RecordingService.output))
-                                : "wf-recorder · output in " + Config.recording.directory
-
-                            CapsuleButton {
-                                label: "Screen"
-                                icon: "󰑊"
-                                buttonHeight: 30
-                                enabled: !RecordingService.active
-                                onClicked: RecordingService.start("screen", "config")
-                            }
-
-                            CapsuleButton {
-                                label: "Region"
-                                icon: "󰩭"
-                                buttonHeight: 30
-                                enabled: !RecordingService.active
-                                onClicked: RecordingService.start("region", "config")
-                            }
-
-                            CapsuleButton {
-                                label: "Stop"
-                                buttonHeight: 30
-                                enabled: RecordingService.active
-                                onClicked: RecordingService.stop()
-                            }
+                        CapsuleButton {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            label: "Clear search"
+                            icon: "󰅖"
+                            buttonHeight: 30
+                            onClicked: win.clearSearch()
                         }
-
-                        SettingRow {
-                            width: column.width
-                            label: "Screenshots"
-                            description: RecordingService.lastScreenshot.length > 0
-                                ? Util.basename(RecordingService.lastScreenshot)
-                                : "grim + slurp · saved in " + Config.recording.screenshots
-
-                            CapsuleButton {
-                                label: "Full"
-                                icon: "󰹑"
-                                buttonHeight: 30
-                                onClicked: RecordingService.screenshot("full")
-                            }
-
-                            CapsuleButton {
-                                label: "Region"
-                                icon: "󰩭"
-                                buttonHeight: 30
-                                onClicked: RecordingService.screenshot("region")
-                            }
-                        }
-
-                        SettingRow {
-                            width: column.width
-                            label: "Record audio"
-                            description: "Include the default microphone/source"
-
-                            ToggleSwitch {
-                                checked: Config.recording.audio
-                                onToggled: checked => Config.set("recording.audio", checked)
-                            }
-                        }
-
-                        Divider { width: column.width }
                     }
                 }
             }

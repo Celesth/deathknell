@@ -104,8 +104,9 @@ SUPER + CTRL + SHIFT + R deathknell restart
 - Wallpaper button that opens the picker, and a settings button for the shell.
 
 The bar stores its settings in `~/.config/deathknell/config.json`
-(created on first start). The settings overlay has a **UI size** slider that
-scales the bar, wallpaper picker and settings panel live.
+(created on first start). The settings overlay groups options into Material-style
+cards and has a centred global search that filters every card live. Its **UI
+size** slider scales the bar, wallpaper picker and settings panel live.
 
 ## Launcher
 
@@ -222,10 +223,13 @@ The same run also themes the terminal stack:
   without touching the rest of the file.
 - `matugen/helium-policy.json.template` → `~/.config/deathknell/helium-policy.json`,
   a Chromium managed policy setting `BrowserThemeColor` from the wallpaper's
-  source colour. Helium has no native `userChrome.css` support (it is
-  Chromium-based), so the policy is what actually themes its chrome. Run
-  `scripts/install-helium-policy.sh` once (asks for your sudo password) to
-  install a root-owned helper and sudoers rule that copies this policy into
+  background/surface colour (Chromium expands that seed into its own Material
+  palette, so a dark muted seed keeps the browser chrome in line with the
+  shell; passing the bright accent colour makes it far too saturated). Helium
+  has no native `userChrome.css` support (it is Chromium-based), so the policy
+  is what actually themes its chrome. Run `scripts/install-helium-policy.sh`
+  once (asks for your sudo password) to install a root-owned helper and
+  sudoers rule that copies this policy into
   `/etc/chromium/policies/managed/deathknell.json`; later wallpaper changes
   update it and refresh Helium automatically.
 - `matugen/helium.userChrome.css.template` → `chrome/userChrome.css` in each
