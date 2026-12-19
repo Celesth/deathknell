@@ -18,8 +18,13 @@ starship_template="$here/../matugen/starship.toml.template"
 hypr_template="$here/../matugen/hyprland.lua.template"
 fuzzel_template="$here/../matugen/fuzzel.ini.template"
 gtk_template="$here/../matugen/gtk.css.template"
+kde_template="$here/../matugen/dolphin.colors.template"
+btop_template="$here/../matugen/btop.theme.template"
+helium_policy_template="$here/../matugen/helium-policy.json.template"
+helium_css_template="$here/../matugen/helium.userChrome.css.template"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/deathknell"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 kitty_out="$config_home/kitty/deathknell-colors.conf"
 starship_out="$config_home/starship.toml"
 hypr_out="$cache/hyprland.lua"
@@ -28,8 +33,17 @@ fuzzel_out="$fuzzel_dir/deathknell.ini"
 fuzzel_main="$fuzzel_dir/fuzzel.ini"
 gtk3_out="$config_home/gtk-3.0/deathknell.css"
 gtk4_out="$config_home/gtk-4.0/deathknell.css"
+kde_out="$data_home/color-schemes/Deathknell.colors"
+btop_dir="$config_home/btop"
+btop_out="$btop_dir/themes/deathknell.theme"
+btop_conf="$btop_dir/btop.conf"
+helium_dir="$config_home/deathknell"
+helium_policy_out="$helium_dir/helium-policy.json"
+helium_css_out="$cache/helium-userChrome.css"
+helium_root="$config_home/net.imput.helium"
 mkdir -p "$cache" "$(dirname -- "$kitty_out")" "$fuzzel_dir" \
-    "$(dirname -- "$gtk3_out")" "$(dirname -- "$gtk4_out")"
+    "$(dirname -- "$gtk3_out")" "$(dirname -- "$gtk4_out")" \
+    "$(dirname -- "$kde_out")" "$(dirname -- "$btop_out")" "$helium_dir"
 
 toml_escape() {
     printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
@@ -72,6 +86,22 @@ output_path = "$(toml_escape "$gtk3_out")"
 [templates.gtk4]
 input_path = "$(toml_escape "$gtk_template")"
 output_path = "$(toml_escape "$gtk4_out")"
+
+[templates.kde]
+input_path = "$(toml_escape "$kde_template")"
+output_path = "$(toml_escape "$kde_out")"
+
+[templates.btop]
+input_path = "$(toml_escape "$btop_template")"
+output_path = "$(toml_escape "$btop_out")"
+
+[templates.helium_policy]
+input_path = "$(toml_escape "$helium_policy_template")"
+output_path = "$(toml_escape "$helium_policy_out")"
+
+[templates.helium_userchrome]
+input_path = "$(toml_escape "$helium_css_template")"
+output_path = "$(toml_escape "$helium_css_out")"
 EOF
 
 matugen image "$img" \
@@ -108,6 +138,116 @@ ensure_gtk_import() {
 }
 ensure_gtk_import "$config_home/gtk-3.0/gtk.css"
 ensure_gtk_import "$config_home/gtk-4.0/gtk.css"
+
+# KDE/Dolphin follow a colour scheme in the XDG data dir. Alternate the scheme
+# name on every run so plasma-apply-colorscheme always sees a change and sends
+# the palette-changed signals to open Dolphin windows.
+kde_notify() {
+    if command -v gdbus >/dev/null 2>&1; then
+        gdbus emit --session --object-path /KGlobalSettings \
+            --signal org.kde.KGlobalSettings.notifyChange 0 0 >/dev/null 2>&1 || true
+        gdbus emit --session --object-path /kdeglobals \
+            --signal org.kde.kconfig.notify.ConfigChanged \
+            "{'kdeglobals': []}" >/dev/null 2>&1 || true
+    elif command -v dbus-send >/dev/null 2>&1; then
+        dbus-send --session --type=signal /KGlobalSettings \
+            org.kde.KGlobalSettings.notifyChange int32:0 int32:0 >/dev/null 2>&1 || true
+    fi
+}
+
+kde_publish() {
+    local base="$data_home/color-schemes/Deathknell.colors"
+    local slot out
+    [[ -s "$base" ]] || return 1
+    if [[ "$(cat "$cache/kde-slot" 2>/dev/null)" == A ]]; then slot=B; else slot=A; fi
+    kde_scheme="Deathknell$slot"
+    out="$data_home/color-schemes/$kde_scheme.colors"
+    sed -e "s/^Name=Deathknell$/Name=$kde_scheme/" \
+        -e "s/^ColorScheme=Deathknell$/ColorScheme=$kde_scheme/" "$base" >"$out"
+    printf '%s\n' "$slot" >"$cache/kde-slot"
+}
+
+kde_commit_manual() {
+    local kdeglobals="$config_home/kdeglobals"
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file kdeglobals --group General --key ColorScheme \
+            "$kde_scheme" >/dev/null 2>&1 || true
+    fi
+    grep -q "^ColorScheme=$kde_scheme$" "$kdeglobals" 2>/dev/null && return 0
+    if [[ -f "$kdeglobals" ]]; then
+        if grep -q '^ColorScheme=' "$kdeglobals"; then
+            sed -i "s/^ColorScheme=.*/ColorScheme=$kde_scheme/" "$kdeglobals"
+        elif grep -q '^\[General\]' "$kdeglobals"; then
+            sed -i "/^\[General\]/a ColorScheme=$kde_scheme" "$kdeglobals"
+        else
+            printf '\n[General]\nColorScheme=%s\n' "$kde_scheme" >>"$kdeglobals"
+        fi
+    else
+        printf '[General]\nColorScheme=%s\n' "$kde_scheme" >"$kdeglobals"
+    fi
+}
+
+apply_kde_scheme() {
+    kde_publish || return 0
+    if command -v plasma-apply-colorscheme >/dev/null 2>&1 &&
+        plasma-apply-colorscheme "$kde_scheme" >/dev/null 2>&1; then
+        kde_notify
+        return 0
+    fi
+    kde_commit_manual
+    kde_notify
+}
+apply_kde_scheme
+
+# Point btop at the generated theme without disturbing the rest of its config.
+set_btop_theme() {
+    local theme='deathknell.theme'
+    [[ -s "$btop_out" ]] || return 0
+    if [[ -f "$btop_conf" ]]; then
+        if grep -qE '^[[:space:]]*color_theme[[:space:]]*=' "$btop_conf"; then
+            sed -i -E "s|^[[:space:]]*color_theme[[:space:]]*=.*|color_theme = \"$theme\"|" "$btop_conf"
+        else
+            printf '\ncolor_theme = "%s"\n' "$theme" >>"$btop_conf"
+        fi
+    else
+        printf 'color_theme = "%s"\n' "$theme" >"$btop_conf"
+    fi
+}
+set_btop_theme
+
+# Helium follows Chromium's BrowserThemeColor policy. The managed policy
+# directory is root-owned; run scripts/install-helium-policy.sh once to install
+# a small root helper + sudoers rule so matugen can update that one file
+# without prompting. Until then the generated JSON stays in
+# ~/.config/deathknell/helium-policy.json. A userChrome.css is also written to
+# each profile for CSS loaders that expect that path.
+install_helium_policy() {
+    local dir="/etc/chromium/policies/managed"
+    local helper="/usr/local/bin/deathknell-helium-policy"
+    [[ -s "$helium_policy_out" ]] || return 0
+    if [[ -x "$helper" ]] && command -v sudo >/dev/null 2>&1; then
+        sudo -n "$helper" "$helium_policy_out" >/dev/null 2>&1 || true
+    elif [[ -d "$dir" && -w "$dir" ]]; then
+        install -m 0644 "$helium_policy_out" "$dir/deathknell.json" 2>/dev/null || true
+    fi
+    if command -v helium-browser >/dev/null 2>&1; then
+        timeout 5s helium-browser --refresh-platform-policy --no-startup-window >/dev/null 2>&1 || true
+    fi
+}
+install_helium_policy
+
+install_helium_userchrome() {
+    local src="$helium_css_out" pref profile
+    [[ -s "$src" ]] || return 0
+    for pref in "$helium_root"/*/Preferences; do
+        [[ -f "$pref" ]] || continue
+        profile="$(dirname -- "$pref")"
+        mkdir -p "$profile/chrome"
+        install -m 0644 "$src" "$profile/chrome/userChrome.css" 2>/dev/null ||
+            cp "$src" "$profile/chrome/userChrome.css"
+    done
+}
+install_helium_userchrome
 
 # Apply the new palette to the running compositor. `config-only` skips the
 # monitor reload, so borders/decoration update without moving displays.

@@ -17,7 +17,8 @@ shell.qml
 ├── components/              capsule / switch / slider / text field primitives
 ├── ipc/                     Quickshell IPC targets
 ├── scripts/                 system glue (wallpaper, matugen, grim, wf-recorder)
-├── matugen/                   palette, kitty, starship, hyprland, fuzzel + GTK templates
+├── matugen/                   palette, kitty, starship, hyprland, fuzzel, GTK, KDE,
+│                              btop and Helium templates
 └── bin/deathknell           CLI
 ```
 
@@ -210,6 +211,27 @@ The same run also themes the terminal stack:
   classic GTK named colours from the same palette, plus rounded popovers/menus.
   The script points both `gtk.css` files at the generated stylesheet (replacing
   an older theme import when present and backing the old file up).
+- `matugen/dolphin.colors.template` → `~/.local/share/color-schemes/Deathknell.colors`
+  and alternating `DeathknellA/B.colors` slots, then applies the active slot
+  through `plasma-apply-colorscheme` (falling back to writing `kdeglobals` and
+  D-Bus notifications). With `QT_QPA_PLATFORMTHEME=kde`, Dolphin and other KDE
+  apps follow the wallpaper palette; alternating the slot name makes already
+  open windows repaint on each change.
+- `matugen/btop.theme.template` → `~/.config/btop/themes/deathknell.theme`, and
+  `color_theme = "deathknell.theme"` is written into `~/.config/btop/btop.conf`
+  without touching the rest of the file.
+- `matugen/helium-policy.json.template` → `~/.config/deathknell/helium-policy.json`,
+  a Chromium managed policy setting `BrowserThemeColor` from the wallpaper's
+  source colour. Helium has no native `userChrome.css` support (it is
+  Chromium-based), so the policy is what actually themes its chrome. Run
+  `scripts/install-helium-policy.sh` once (asks for your sudo password) to
+  install a root-owned helper and sudoers rule that copies this policy into
+  `/etc/chromium/policies/managed/deathknell.json`; later wallpaper changes
+  update it and refresh Helium automatically.
+- `matugen/helium.userChrome.css.template` → `chrome/userChrome.css` in each
+  Helium profile (`Default`, `Profile 1`, …), exporting the same palette as CSS
+  custom properties for CSS loaders that expect that path. Chromium ignores
+  this file on its own.
 
 These files are rewritten on every wallpaper change, so hand edits are
 overwritten; keep customisations in the templates instead.
