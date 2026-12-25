@@ -18,7 +18,8 @@ shell.qml
 ├── ipc/                     Quickshell IPC targets
 ├── scripts/                 system glue (wallpaper, matugen, grim, wf-recorder)
 ├── matugen/                   palette, kitty, starship, hyprland, fuzzel, GTK, KDE,
-│                              btop and Helium templates
+│                              btop, Helium and Neovim templates
+├── nvim/                      LazyVim plugin spec for the generated colorscheme
 └── bin/deathknell           CLI
 ```
 
@@ -236,9 +237,62 @@ The same run also themes the terminal stack:
   Helium profile (`Default`, `Profile 1`, …), exporting the same palette as CSS
   custom properties for CSS loaders that expect that path. Chromium ignores
   this file on its own.
+- `matugen/nvim-colorscheme.lua.template` → `~/.config/nvim/colors/deathknell.lua`,
+  a full Neovim colorscheme for the current palette (editor UI, syntax,
+  treesitter, diagnostics/LSP, LazyVim, Snacks, Noice, Trouble, WhichKey,
+  blink.cmp, bufferline, gitsigns and more), with terminal ANSI colours
+  matching kitty. The script also installs `nvim/deathknell.lua` to
+  `~/.config/nvim/lua/plugins/deathknell.lua`, which selects it in LazyVim
+  (falling back to tokyonight if no palette has been generated yet) and
+  watches the colorscheme file so already-open Neovim sessions reload the new
+  theme when the wallpaper changes. If you manage `~/.config/nvim` yourself,
+  copy that spec or set `LazyVim` `opts.colorscheme = "deathknell"`.
 
 These files are rewritten on every wallpaper change, so hand edits are
 overwritten; keep customisations in the templates instead.
+
+### Neovim VS Code-style keymaps
+
+`~/.config/nvim/lua/config/keymaps.lua` layers common VS Code shortcuts on top
+of LazyVim. They apply in normal and visual modes; insert mode keeps Vim's
+editing keys such as `Ctrl+W` and `Ctrl+U` (`Ctrl+S` works in both modes).
+LazyVim's leader mappings remain available, and modifier chords rely on
+kitty's keyboard protocol (kitty is the default deathknell terminal).
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+P` / `Ctrl+O` | Quick open file |
+| `Ctrl+Shift+P` / `F1` | Command palette |
+| `Ctrl+Shift+F` / `Ctrl+Shift+H` | Search / replace in files |
+| `Ctrl+Shift+O` / `Ctrl+T` | Go to symbol in editor / workspace |
+| `Ctrl+B` / `Ctrl+Shift+E` | Toggle explorer |
+| `Ctrl+Shift+G` / `Ctrl+Shift+M` | Source control / problems |
+| `Ctrl+S` / `Ctrl+Shift+S` | Save / save as |
+| `Ctrl+W` | Close editor |
+| `Ctrl+\` | Split editor right |
+| `Ctrl+Tab` / `Ctrl+Shift+Tab` | Next / previous editor |
+| `Ctrl+F` / `Ctrl+H` / `Ctrl+G` | Find / replace / go to line |
+| `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` | Undo / redo / redo |
+| `Ctrl+A` / `Ctrl+L` | Select all / select line |
+| `Ctrl+Shift+K` / `Ctrl+X` | Delete line / cut line or selection |
+| `Ctrl+Enter` / `Ctrl+Shift+Enter` | Insert line below / above |
+| `Alt+Up` / `Alt+Down` | Move line up / down |
+| `Shift+Alt+Up` / `Shift+Alt+Down` | Duplicate line up / down |
+| `Ctrl+/` / `Alt+Z` / `Shift+Alt+F` | Comment / word wrap / format document |
+| `` Ctrl+` `` / `Ctrl+J` | Toggle terminal panel |
+| `F2` / `F12` / `Shift+F12` | Rename symbol / definition / references |
+| `Ctrl+.` / `F8` / `Shift+F8` | Quick fix / next / previous problem |
+| `Ctrl+Shift+Space` | Parameter hints |
+| `Alt+Left` / `Alt+Right` | Go back / forward |
+| `Alt+H` / `Alt+J` / `Alt+K` / `Alt+L` | Move between windows |
+| `Ctrl+Left` / `Ctrl+Right` | Word navigation |
+| `Ctrl+Up` / `Ctrl+Down` / `Ctrl+Home` / `Ctrl+End` | Scroll / top / bottom |
+| `Ctrl+K Ctrl+J` / `Ctrl+K Ctrl+0` | Unfold all / fold all |
+| `Ctrl+K Z` | Zen mode |
+
+`Ctrl+W` now closes the editor like VS Code, so window navigation moved to
+`Alt+H/J/K/L`; splits are `Ctrl+\` and LazyVim's `leader -` / `leader |`.
+`Ctrl+K` is a chord prefix in the same style as VS Code.
 
 `~/Pictures/Wallpapers/default-wallpaper.png` is preferred on first launch if
 no wallpaper is configured. If awww is already displaying something, the shell

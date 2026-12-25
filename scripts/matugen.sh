@@ -22,6 +22,8 @@ kde_template="$here/../matugen/dolphin.colors.template"
 btop_template="$here/../matugen/btop.theme.template"
 helium_policy_template="$here/../matugen/helium-policy.json.template"
 helium_css_template="$here/../matugen/helium.userChrome.css.template"
+nvim_template="$here/../matugen/nvim-colorscheme.lua.template"
+nvim_plugin_src="$here/../nvim/deathknell.lua"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/deathknell"
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -41,9 +43,13 @@ helium_dir="$config_home/deathknell"
 helium_policy_out="$helium_dir/helium-policy.json"
 helium_css_out="$cache/helium-userChrome.css"
 helium_root="$config_home/net.imput.helium"
+nvim_dir="$config_home/nvim"
+nvim_out="$nvim_dir/colors/deathknell.lua"
+nvim_plugin_out="$nvim_dir/lua/plugins/deathknell.lua"
 mkdir -p "$cache" "$(dirname -- "$kitty_out")" "$fuzzel_dir" \
     "$(dirname -- "$gtk3_out")" "$(dirname -- "$gtk4_out")" \
-    "$(dirname -- "$kde_out")" "$(dirname -- "$btop_out")" "$helium_dir"
+    "$(dirname -- "$kde_out")" "$(dirname -- "$btop_out")" "$helium_dir" \
+    "$(dirname -- "$nvim_out")" "$(dirname -- "$nvim_plugin_out")"
 
 toml_escape() {
     printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
@@ -102,6 +108,10 @@ output_path = "$(toml_escape "$helium_policy_out")"
 [templates.helium_userchrome]
 input_path = "$(toml_escape "$helium_css_template")"
 output_path = "$(toml_escape "$helium_css_out")"
+
+[templates.nvim]
+input_path = "$(toml_escape "$nvim_template")"
+output_path = "$(toml_escape "$nvim_out")"
 EOF
 
 matugen image "$img" \
@@ -248,6 +258,16 @@ install_helium_userchrome() {
     done
 }
 install_helium_userchrome
+
+# Install the LazyVim plugin spec that selects ~/.config/nvim/colors/deathknell.lua
+# and live-reloads it when matugen rewrites the file.
+install_nvim_plugin() {
+    [[ -f "$nvim_plugin_src" ]] || return 0
+    if [[ ! -f "$nvim_plugin_out" ]] || ! cmp -s "$nvim_plugin_src" "$nvim_plugin_out"; then
+        install -m 0644 "$nvim_plugin_src" "$nvim_plugin_out"
+    fi
+}
+install_nvim_plugin
 
 # Apply the new palette to the running compositor. `config-only` skips the
 # monitor reload, so borders/decoration update without moving displays.
