@@ -9,8 +9,12 @@ Rectangle {
     property string label: ""
     property string description: ""
     property string keywords: ""
+    property string section: ""
     property int verticalPadding: 12
     property int horizontalPadding: 12
+
+    readonly property string searchText: (root.section + " " + root.label + " "
+        + root.description + " " + root.keywords).toLowerCase()
 
     default property alias contentData: holder.data
 

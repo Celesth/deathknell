@@ -38,6 +38,17 @@ PanelWindow {
         return true;
     }
 
+    function anyMatch(terms) {
+        const q = win.query.trim().toLowerCase();
+        if (q.length === 0)
+            return true;
+        for (let i = 0; i < terms.length; ++i) {
+            if (win.matches(terms[i]))
+                return true;
+        }
+        return false;
+    }
+
     function resetSearch() {
         win.query = "";
         searchInput.text = "";
@@ -351,17 +362,15 @@ PanelWindow {
                             icon: "󰒓"
                             title: "Appearance"
                             subtitle: "Bar, theme and shell surfaces"
-                            visible: rowBar.visible || rowTray.visible || rowBell.visible
-                                || rowClock.visible || rowDnd.visible || rowMatugen.visible
-                                || rowUiScale.visible || rowThemeMode.visible
+                            visible: win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowUiScale.searchText, rowThemeMode.searchText])
 
                             SettingRow {
                                 id: rowBar
                                 label: "Bar"
                                 description: "Show the floating capsule bar"
                                 keywords: "bar capsule top panel show hide visible"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 ToggleSwitch {
                                     checked: UiState.barVisible
@@ -374,8 +383,8 @@ PanelWindow {
                                 label: "System tray"
                                 description: "Show StatusNotifier icons in the bar"
                                 keywords: "tray statusnotifier icons notification area"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 ToggleSwitch {
                                     checked: Config.bar.showTray !== false
@@ -388,8 +397,8 @@ PanelWindow {
                                 label: "Notification bell"
                                 description: "Bar button with unread count · right-click DND"
                                 keywords: "bell notifications unread count dnd"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 ToggleSwitch {
                                     checked: Config.bar.showNotifications !== false
@@ -402,8 +411,8 @@ PanelWindow {
                                 label: "12-hour clock"
                                 description: "Off uses 24-hour time"
                                 keywords: "clock time 12 24 hour format"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 ToggleSwitch {
                                     checked: Config.bar.clock12h !== false
@@ -416,8 +425,8 @@ PanelWindow {
                                 label: "Do not disturb"
                                 description: "Keep notifications in the centre, hide toasts"
                                 keywords: "dnd do not disturb notifications mute toasts silence"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 ToggleSwitch {
                                     checked: NotificationService.dnd
@@ -430,8 +439,8 @@ PanelWindow {
                                 label: "Matugen colours"
                                 description: "Tint the shell from the current wallpaper"
                                 keywords: "matugen color colour wallpaper palette theme tint dynamic"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 ToggleSwitch {
                                     checked: Config.wallpaper.matugen
@@ -444,8 +453,8 @@ PanelWindow {
                                 label: "UI size"
                                 description: "Scale the bar, picker and settings"
                                 keywords: "scale size zoom ui interface larger smaller"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 Slider {
                                     width: 150
@@ -473,8 +482,8 @@ PanelWindow {
                                 label: "Theme mode"
                                 description: "Matugen target and fallback palette"
                                 keywords: "theme mode dark light palette appearance"
-                                visible: win.matches(win.secAppearance + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
 
                                 CapsuleButton {
                                     label: "Dark"
@@ -499,15 +508,15 @@ PanelWindow {
                             icon: "󰸉"
                             title: "Wallpaper"
                             subtitle: "Desktop background and picker"
-                            visible: rowDirectory.visible || rowBackend.visible || rowPicker.visible
+                            visible: win.anyMatch([rowDirectory.searchText, rowBackend.searchText, rowPicker.searchText])
 
                             SettingRow {
                                 id: rowDirectory
                                 label: "Directory"
                                 description: WallpaperService.directory
                                 keywords: "wallpaper directory folder path location"
-                                visible: win.matches(win.secWallpaper + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secWallpaper
+                                visible: win.matches(searchText)
 
                                 TextField {
                                     id: dirField
@@ -530,8 +539,8 @@ PanelWindow {
                                 label: "Backend"
                                 description: "Detected: " + (WallpaperService.detectedTool || "…")
                                 keywords: "backend tool awww hyprpaper swaybg engine"
-                                visible: win.matches(win.secWallpaper + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secWallpaper
+                                visible: win.matches(searchText)
 
                                 Text {
                                     text: WallpaperService.configuredTool
@@ -554,8 +563,8 @@ PanelWindow {
                                 label: "Wallpaper picker"
                                 description: "Browse the directory and apply with one click"
                                 keywords: "wallpaper picker browser gallery chooser apply"
-                                visible: win.matches(win.secWallpaper + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secWallpaper
+                                visible: win.matches(searchText)
 
                                 CapsuleButton {
                                     label: "Browse"
@@ -573,7 +582,7 @@ PanelWindow {
                             icon: "󰕾"
                             title: "Audio"
                             subtitle: "Default output volume"
-                            visible: rowVolume.visible
+                            visible: win.anyMatch([rowVolume.searchText])
 
                             SettingRow {
                                 id: rowVolume
@@ -582,8 +591,8 @@ PanelWindow {
                                     ? (AudioService.muted ? "Muted" : "Default output")
                                     : "No PipeWire sink found"
                                 keywords: "audio sound volume speaker mute output sink pipewire"
-                                visible: win.matches(win.secAudio + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secAudio
+                                visible: win.matches(searchText)
 
                                 IconButton {
                                     icon: AudioService.muted ? "󰝟" : AudioService.icon
@@ -623,8 +632,7 @@ PanelWindow {
                             icon: "󰑊"
                             title: "Recording"
                             subtitle: "Screen capture, screenshots and audio"
-                            visible: rowScreenRec.visible || rowScreenshots.visible
-                                || rowRecAudio.visible
+                            visible: win.anyMatch([rowScreenRec.searchText, rowScreenshots.searchText, rowRecAudio.searchText])
 
                             SettingRow {
                                 id: rowScreenRec
@@ -634,8 +642,8 @@ PanelWindow {
                                         + " · " + Util.basename(RecordingService.output))
                                     : "wf-recorder · output in " + Config.recording.directory
                                 keywords: "screen recording video record wf-recorder capture stop"
-                                visible: win.matches(win.secRecording + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secRecording
+                                visible: win.matches(searchText)
 
                                 CapsuleButton {
                                     label: "Screen"
@@ -668,8 +676,8 @@ PanelWindow {
                                     ? Util.basename(RecordingService.lastScreenshot)
                                     : "grim + slurp · saved in " + Config.recording.screenshots
                                 keywords: "screenshot capture image grim slurp full region"
-                                visible: win.matches(win.secRecording + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secRecording
+                                visible: win.matches(searchText)
 
                                 CapsuleButton {
                                     label: "Full"
@@ -691,8 +699,8 @@ PanelWindow {
                                 label: "Record audio"
                                 description: "Include the default microphone/source"
                                 keywords: "audio microphone mic sound record voice"
-                                visible: win.matches(win.secRecording + " " + label + " "
-                                    + description + " " + keywords)
+                                section: win.secRecording
+                                visible: win.matches(searchText)
 
                                 ToggleSwitch {
                                     checked: Config.recording.audio
@@ -705,8 +713,7 @@ PanelWindow {
 
                 // Empty search state.
                 Item {
-                    visible: !cardAppearance.visible && !cardWallpaper.visible
-                        && !cardAudio.visible && !cardRecording.visible
+                    visible: !win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowUiScale.searchText, rowThemeMode.searchText, rowDirectory.searchText, rowBackend.searchText, rowPicker.searchText, rowVolume.searchText, rowScreenRec.searchText, rowScreenshots.searchText, rowRecAudio.searchText])
                     anchors.top: searchBox.bottom
                     anchors.topMargin: 16
                     anchors.left: parent.left

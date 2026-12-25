@@ -12,7 +12,7 @@ shell.qml
 ├── modules/wallpaper        full-screen wallpaper picker
 ├── modules/settings         settings overlay
 ├── modules/notifications    centre panel + toasts
-├── modules/launcher         SUPER launcher: floating app-icon molecular cloud
+├── modules/launcher         SUPER launcher: compact cover-flow app carousel
 ├── services/                config, theme, wallpaper, audio, MPRIS, recording
 ├── components/              capsule / switch / slider / text field primitives
 ├── ipc/                     Quickshell IPC targets
@@ -111,19 +111,19 @@ size** slider scales the bar, wallpaper picker and settings panel live.
 ## Launcher
 
 Tap **SUPER** (either side) to open deathknell's own launcher centred at the
-pointer's position. The apps from the XDG `.desktop` entries float as a liquid
-molecular cloud of icon bubbles around a central search capsule: springs pull
-them into a phyllotaxis pool, soft collisions keep them apart, a slow slosh
-field drifts them like molecules in liquid, and faint accent bonds connect
-neighbours.
+pointer's position. A centred search capsule sits above a compact cover-flow
+deck of app cards: five fixed card slots keep the selected app in focus with
+its neighbours dimmed to either side, and the deck wraps around the results.
+The launcher is entirely static — no physics loop, no per-frame timer and no
+canvas repaints — so it costs only the visible cards when open and nothing
+when closed.
 
-Type in the capsule to filter; matching apps condense into rings around the
-capsule with the best match highlighted and the rest dim into the background
-(empty ring when nothing matches). `↑` / `↓`, `Tab` / `Shift + Tab` cycle the
-results, `Enter` launches the highlighted (or hovered) app, clicking a bubble
-launches it, and `Esc` or clicking outside closes the launcher. With no query,
-hovering a bubble shows its name/comment and clicking launches it; the whole
-overlay is drawn on the monitor under the pointer.
+Type in the capsule to filter; the best matches slide into the deck and the
+selected card is highlighted. `←` / `→`, `↑` / `↓`, `Tab` / `Shift + Tab` and
+`PgUp` / `PgDn` cycle the results, `Home` / `End` jump to the ends, `Enter`
+launches the selected app, clicking a card launches it, and the mouse wheel
+also steps through results. `Esc` or clicking outside closes the launcher.
+With no query, the whole app list is browsable in alphabetical order.
 
 `deathknell launcher toggle|open|close|status` drives the same overlay; `SUPER`
 is bound to `deathknell launcher toggle`.
@@ -361,6 +361,20 @@ hl.layer_rule({ name = "deathknell-bar", blur = true })
 
 (Use the equivalent `layerrule = blur, deathknell-bar` form in
 `hyprland.conf`.)
+
+## Cursor theme
+
+The pointer uses **Bibata-Modern-Ice** at 24 px. It is installed under
+`~/.local/share/icons/Bibata-Modern-Ice` (linked from `~/.icons` for KDE/Plasma
+lookup), selected in `~/.config/hypr/hyprland/variables.lua`
+(`cursorTheme` / `cursorSize`), exported through `XCURSOR_THEME` /
+`XCURSOR_SIZE` in `~/.config/hypr/custom/env.lua`, and applied to GTK/Plasma
+with `gsettings` / `plasma-apply-cursortheme`. Apply it to the running session
+with:
+
+```sh
+hyprctl setcursor Bibata-Modern-Ice 24
+```
 
 ## Cursor motion blur
 
