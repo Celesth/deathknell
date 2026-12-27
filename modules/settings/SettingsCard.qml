@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// Material 3 tonal card: a rounded surface with an icon-chip header that
-// holds a group of settings rows.
+// Material 3 tonal card outside iOS mode. In iOS mode it becomes an inset
+// grouped card: an uppercase section header above a flat 14dp rounded surface
+// with plain (colourless) glyphs.
 Rectangle {
     id: root
 
@@ -11,15 +12,52 @@ Rectangle {
     property string subtitle: ""
     property string icon: ""
 
+    readonly property bool iosMode: Theme.ios
+    readonly property real iosHeaderH:
+        root.iosMode && root.title.length > 0 ? 24 : 0
+    readonly property real iosHeaderGap: root.iosHeaderH > 0 ? 6 : 0
+
     default property alias contentData: column.data
 
-    implicitHeight: column.implicitHeight + 28
-    radius: 20
-    color: Theme.alpha(Theme.surface, 0.94)
-    border.width: 1
+    implicitHeight: root.iosMode
+        ? root.iosHeaderH + root.iosHeaderGap + column.implicitHeight
+        : column.implicitHeight + 28
+    radius: root.iosMode ? 0 : 20
+    color: root.iosMode ? "transparent" : Theme.alpha(Theme.surface, 0.94)
+    border.width: root.iosMode ? 0 : 1
     border.color: Theme.alpha(Theme.border, 0.35)
 
     Rectangle {
+        id: grouped
+        visible: root.iosMode
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.topMargin: root.iosHeaderH + root.iosHeaderGap
+        anchors.bottom: parent.bottom
+        radius: 14
+        color: Theme.grouped
+        border.width: 1
+        border.color: Theme.alpha(Theme.outline, 0.08)
+    }
+
+    Text {
+        visible: root.iosMode && root.title.length > 0
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.leftMargin: 4
+        height: root.iosHeaderH
+        verticalAlignment: Text.AlignVCenter
+        text: root.title.toUpperCase()
+        color: Theme.muted
+        font.family: Theme.fontFamily
+        font.pixelSize: 11
+        font.weight: Font.DemiBold
+        font.letterSpacing: 0.6
+    }
+
+    Rectangle {
+        visible: !root.iosMode
         anchors.fill: parent
         anchors.margins: 1
         radius: parent.radius - 1
@@ -34,10 +72,16 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 14
-        spacing: 2
+        anchors.topMargin: root.iosMode
+            ? root.iosHeaderH + root.iosHeaderGap
+            : 14
+        anchors.bottomMargin: root.iosMode ? 0 : 14
+        anchors.leftMargin: root.iosMode ? 0 : 14
+        anchors.rightMargin: root.iosMode ? 0 : 14
+        spacing: root.iosMode ? 0 : 2
 
         RowLayout {
+            visible: !root.iosMode
             Layout.fillWidth: true
             Layout.bottomMargin: 6
             spacing: 11
@@ -51,7 +95,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: root.icon
-                    color: Theme.onAccentContainer
+                    color: Theme.accentContainerText
                     font.family: Theme.iconFont
                     font.pixelSize: 17
                 }

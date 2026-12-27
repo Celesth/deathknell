@@ -11,6 +11,8 @@ Rectangle {
     property int horizontalPadding: 12
     property int buttonHeight: 32
 
+    readonly property bool iosMode: Theme.ios
+
     signal clicked()
 
     implicitWidth: row.implicitWidth + root.horizontalPadding * 2
@@ -21,8 +23,14 @@ Rectangle {
     radius: height / 2
     color: root.primary || root.active
         ? Theme.accent
-        : (hover.containsMouse ? Theme.alpha(Theme.surfaceHigh, 1) : Theme.alpha(Theme.surfaceHigh, 0.7))
-    border.width: 1
+        : root.iosMode
+            ? (hover.containsMouse
+                ? Theme.alpha(Theme.text, 0.14)
+                : Theme.alpha(Theme.text, 0.08))
+            : (hover.containsMouse
+                ? Theme.alpha(Theme.surfaceHigh, 1)
+                : Theme.alpha(Theme.surfaceHigh, 0.7))
+    border.width: root.iosMode ? 0 : 1
     border.color: root.primary || root.active
         ? "transparent"
         : Theme.alpha(Theme.border, 0.6)
@@ -38,19 +46,19 @@ Rectangle {
         Text {
             visible: root.icon.length > 0
             text: root.icon
-            color: root.primary || root.active ? Theme.onAccent : Theme.text
+            color: root.primary || root.active ? Theme.accentText : Theme.text
             font.family: Theme.iconFont
-            font.pixelSize: 14
+            font.pixelSize: root.iosMode ? 13 : 14
             anchors.verticalCenter: parent.verticalCenter
         }
 
         Text {
             visible: root.label.length > 0
             text: root.label
-            color: root.primary || root.active ? Theme.onAccent : Theme.text
+            color: root.primary || root.active ? Theme.accentText : Theme.text
             font.family: Theme.fontFamily
             font.pixelSize: 12
-            font.weight: Font.Medium
+            font.weight: root.iosMode ? Font.DemiBold : Font.Medium
             anchors.verticalCenter: parent.verticalCenter
         }
     }

@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 # Generate the shell palette from an image with matugen.
-# Usage: matugen.sh <image> [dark|light] [scheme-type] [prefer]
+# Usage: matugen.sh <image> [dark|light] [scheme-type] [prefer] [color|monochrome]
 set -euo pipefail
 
-img="${1:?usage: matugen.sh <image> [mode] [type] [prefer]}"
+img="${1:?usage: matugen.sh <image> [mode] [type] [prefer] [palette]}"
 mode="${2:-dark}"
 type="${3:-scheme-tonal-spot}"
 prefer="${4:-saturation}"
+palette="${5:-color}"
+
+# iOS UI mode forces matugen into its monochrome scheme for both dark and light.
+mono=0
+if [[ "$palette" == "monochrome" || "$palette" == "ios" ]]; then
+    type="scheme-monochrome"
+    mono=1
+fi
 
 [[ -f "$img" ]] || { echo "image not found: $img" >&2; exit 2; }
 command -v matugen >/dev/null 2>&1 || { echo "matugen is not installed" >&2; exit 3; }
@@ -120,6 +128,53 @@ matugen image "$img" \
     --prefer "$prefer" \
     --config "$cfg" \
     --quiet
+
+# Material's monochrome scheme still pins its semantic error palette to red.
+# In iOS UI mode we post-process every generated file so the whole matugen
+# output (shell, terminal, GTK, KDE, btop, Helium, Neovim) is truly grayscale.
+if [[ "$mono" == 1 ]]; then
+    python3 - "$cache/colors.json" "$kitty_out" "$starship_out" "$hypr_out" \
+        "$fuzzel_out" "$gtk3_out" "$gtk4_out" "$kde_out" "$btop_out" \
+        "$helium_policy_out" "$helium_css_out" "$nvim_out" <<'MONO_PY'
+import re
+import sys
+from pathlib import Path
+
+def gray_hex(h):
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    y = round(0.299 * r + 0.587 * g + 0.114 * b)
+    s = f"{y:02x}"
+    return s + s + s
+
+for name in sys.argv[1:]:
+    p = Path(name)
+    if not p.exists():
+        continue
+    text = p.read_text()
+    original = text
+    text = re.sub(
+        r"#([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?",
+        lambda m: "#" + gray_hex(m.group(1)) + (m.group(2) or ""),
+        text,
+    )
+    text = re.sub(
+        r"\b(rgba|rgb)\(([0-9A-Fa-f]{6})([0-9A-Fa-f]{2})?\)",
+        lambda m: m.group(1) + "(" + gray_hex(m.group(2)) + (m.group(3) or "") + ")",
+        text,
+    )
+    def repl_triplet(m):
+        r, g, b = int(m.group(2)), int(m.group(3)), int(m.group(4))
+        y = round(0.299 * r + 0.587 * g + 0.114 * b)
+        return f"{m.group(1)}{y},{y},{y}"
+    text = re.sub(
+        r"(?m)^([^=\n]*=)(\d{1,3}),(\d{1,3}),(\d{1,3})(\s*)$",
+        repl_triplet,
+        text,
+    )
+    if text != original:
+        p.write_text(text)
+MONO_PY
+fi
 
 # Keep fuzzel pointed at the generated theme without clobbering the rest of the
 # user's config: fuzzel.ini only needs a single include line.

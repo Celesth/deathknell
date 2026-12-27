@@ -368,10 +368,15 @@ Item {
             return WallpaperService.setThemeMode("toggle");
         }
 
+        function ios(value: string): string {
+            return WallpaperService.setIosMode(value);
+        }
+
         function status(): string {
             return JSON.stringify({
                 mode: Config.theme.mode,
                 matugen: Config.wallpaper.matugen,
+                ios: Config.ui.ios === true,
                 source: WallpaperService.currentPath
             });
         }

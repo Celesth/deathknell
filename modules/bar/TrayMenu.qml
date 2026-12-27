@@ -91,10 +91,12 @@ PanelWindow {
             height: column.implicitHeight + 14
             scale: win.uiScale
             transformOrigin: Item.TopLeft
-            radius: 12
-            color: Theme.surface
+            radius: Theme.ios ? 18 : 12
+            color: Theme.ios ? Theme.alpha(Theme.canvas, 0.97) : Theme.surface
             border.width: 1
-            border.color: Theme.alpha(Theme.border, 0.9)
+            border.color: Theme.ios
+                ? Theme.alpha(Theme.outline, 0.25)
+                : Theme.alpha(Theme.border, 0.9)
             clip: true
 
             MouseArea { anchors.fill: parent }

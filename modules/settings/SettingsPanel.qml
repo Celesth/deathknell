@@ -129,10 +129,12 @@ PanelWindow {
             height: win.panelHeight
             anchors.centerIn: parent
             scale: win.uiScale
-            radius: 28
+            radius: Theme.ios ? 30 : 28
             color: Theme.alpha(Theme.canvas, 0.98)
             border.width: 1
-            border.color: Theme.alpha(Theme.border, 0.75)
+            border.color: Theme.ios
+                ? Theme.alpha(Theme.outline, 0.28)
+                : Theme.alpha(Theme.border, 0.75)
 
             MouseArea { anchors.fill: parent }
 
@@ -146,6 +148,7 @@ PanelWindow {
                     spacing: 12
 
                     Rectangle {
+                        visible: !Theme.ios
                         width: 38
                         height: 38
                         radius: 13
@@ -155,23 +158,23 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: "󰒓"
-                            color: Theme.onAccentContainer
+                            color: Theme.accentContainerText
                             font.family: Theme.iconFont
                             font.pixelSize: 19
                         }
                     }
 
                     Column {
-                        width: header.width - closeBtn.width - 38 - 24
-                        spacing: 2
+                        width: header.width - closeBtn.width - (Theme.ios ? 12 : 38 + 24)
+                        spacing: Theme.ios ? 1 : 2
                         anchors.verticalCenter: parent.verticalCenter
 
                         Text {
                             text: "Settings"
                             color: Theme.text
                             font.family: Theme.fontFamily
-                            font.pixelSize: 20
-                            font.weight: Font.DemiBold
+                            font.pixelSize: Theme.ios ? 28 : 20
+                            font.weight: Theme.ios ? Font.Bold : Font.DemiBold
                         }
 
                         Text {
@@ -179,7 +182,7 @@ PanelWindow {
                             text: "deathknell · quickshell shell"
                             color: Theme.muted
                             font.family: Theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.ios ? 12 : 11
                             elide: Text.ElideRight
                         }
                     }
@@ -204,15 +207,18 @@ PanelWindow {
                     anchors.topMargin: 16
                     anchors.horizontalCenter: parent.horizontalCenter
                     radius: height / 2
-                    color: Theme.alpha(Theme.surface, 0.96)
-                    border.width: searchInput.activeFocus ? 1.5 : 1
+                    color: Theme.ios ? Theme.iosFill : Theme.alpha(Theme.surface, 0.96)
+                    border.width: Theme.ios
+                        ? (searchInput.activeFocus ? 1 : 0)
+                        : (searchInput.activeFocus ? 1.5 : 1)
                     border.color: searchInput.activeFocus
-                        ? Theme.alpha(Theme.accent, 0.9)
+                        ? Theme.alpha(Theme.accent, Theme.ios ? 0.55 : 0.9)
                         : Theme.alpha(Theme.border, 0.55)
 
                     Behavior on border.color { ColorAnimation { duration: 140 } }
 
                     Rectangle {
+                        visible: !Theme.ios
                         anchors.fill: parent
                         anchors.margins: 1.5
                         radius: parent.radius - 1.5
@@ -362,7 +368,7 @@ PanelWindow {
                             icon: "󰒓"
                             title: "Appearance"
                             subtitle: "Bar, theme and shell surfaces"
-                            visible: win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowUiScale.searchText, rowThemeMode.searchText])
+                            visible: win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowIos.searchText, rowUiScale.searchText, rowThemeMode.searchText])
 
                             SettingRow {
                                 id: rowBar
@@ -449,6 +455,20 @@ PanelWindow {
                             }
 
                             SettingRow {
+                                id: rowIos
+                                label: "iOS UI mode"
+                                description: "Grouped iOS layout, glass bar and monochrome matugen"
+                                keywords: "ios apple style monochrome ui mode liquid glass grouped cups"
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
+
+                                ToggleSwitch {
+                                    checked: Config.ui.ios === true
+                                    onToggled: checked => WallpaperService.setIosMode(checked)
+                                }
+                            }
+
+                            SettingRow {
                                 id: rowUiScale
                                 label: "UI size"
                                 description: "Scale the bar, picker and settings"
@@ -484,8 +504,10 @@ PanelWindow {
                                 keywords: "theme mode dark light palette appearance"
                                 section: win.secAppearance
                                 visible: win.matches(searchText)
+                                showDivider: false
 
                                 CapsuleButton {
+                                    visible: !Theme.ios
                                     label: "Dark"
                                     active: Config.theme.mode === "dark"
                                     buttonHeight: 30
@@ -493,10 +515,22 @@ PanelWindow {
                                 }
 
                                 CapsuleButton {
+                                    visible: !Theme.ios
                                     label: "Light"
                                     active: Config.theme.mode === "light"
                                     buttonHeight: 30
                                     onClicked: WallpaperService.setThemeMode("light")
+                                }
+
+                                SegmentedControl {
+                                    visible: Theme.ios
+                                    width: 164
+                                    height: 36
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    options: ["Dark", "Light"]
+                                    selectedIndex: Config.theme.mode === "light" ? 1 : 0
+                                    onSelected: index =>
+                                        WallpaperService.setThemeMode(index === 0 ? "dark" : "light")
                                 }
                             }
                         }
@@ -565,6 +599,7 @@ PanelWindow {
                                 keywords: "wallpaper picker browser gallery chooser apply"
                                 section: win.secWallpaper
                                 visible: win.matches(searchText)
+                                showDivider: false
 
                                 CapsuleButton {
                                     label: "Browse"
@@ -587,6 +622,7 @@ PanelWindow {
                             SettingRow {
                                 id: rowVolume
                                 label: "Output volume"
+                                showDivider: false
                                 description: AudioService.present
                                     ? (AudioService.muted ? "Muted" : "Default output")
                                     : "No PipeWire sink found"
@@ -697,6 +733,7 @@ PanelWindow {
                             SettingRow {
                                 id: rowRecAudio
                                 label: "Record audio"
+                                showDivider: false
                                 description: "Include the default microphone/source"
                                 keywords: "audio microphone mic sound record voice"
                                 section: win.secRecording
@@ -713,7 +750,7 @@ PanelWindow {
 
                 // Empty search state.
                 Item {
-                    visible: !win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowUiScale.searchText, rowThemeMode.searchText, rowDirectory.searchText, rowBackend.searchText, rowPicker.searchText, rowVolume.searchText, rowScreenRec.searchText, rowScreenshots.searchText, rowRecAudio.searchText])
+                    visible: !win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowIos.searchText, rowUiScale.searchText, rowThemeMode.searchText, rowDirectory.searchText, rowBackend.searchText, rowPicker.searchText, rowVolume.searchText, rowScreenRec.searchText, rowScreenshots.searchText, rowRecAudio.searchText])
                     anchors.top: searchBox.bottom
                     anchors.topMargin: 16
                     anchors.left: parent.left
@@ -729,7 +766,7 @@ PanelWindow {
                             width: 56
                             height: 56
                             radius: 20
-                            color: Theme.alpha(Theme.surfaceHigh, 0.7)
+                            color: Theme.ios ? "transparent" : Theme.alpha(Theme.surfaceHigh, 0.7)
                             anchors.horizontalCenter: parent.horizontalCenter
 
                             Text {
@@ -737,7 +774,7 @@ PanelWindow {
                                 text: "󰍉"
                                 color: Theme.muted
                                 font.family: Theme.iconFont
-                                font.pixelSize: 24
+                                font.pixelSize: Theme.ios ? 30 : 24
                             }
                         }
 

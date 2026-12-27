@@ -8,9 +8,14 @@ Rectangle {
     property int iconSize: 16
     property bool active: false
     property bool bordered: false
+    // Flat icon buttons sit inside a shared dock: no surface of their own,
+    // just a hover fill or active accent pill.
+    property bool flat: false
     property int buttonSize: 30
-    property color foreground: root.active ? Theme.onAccent : Theme.text
+    property color foreground: root.active ? Theme.accentText : Theme.text
     property int badge: 0
+
+    readonly property bool iosMode: Theme.ios
 
     signal clicked()
     signal rightClicked()
@@ -23,12 +28,22 @@ Rectangle {
     radius: height / 2
     color: root.active
         ? Theme.accent
-        : (hover.containsMouse ? Theme.alpha(Theme.surfaceHigh, 0.9) : "transparent")
-    border.width: root.bordered && !root.active ? 1 : 0
-    border.color: Theme.alpha(Theme.border, 0.6)
+        : (root.iosMode && root.flat
+            ? (hover.containsMouse ? Theme.iosFill : "transparent")
+            : (root.iosMode && root.bordered
+                ? Theme.iosGlass
+                : (hover.containsMouse ? Theme.alpha(Theme.surfaceHigh, 0.9) : "transparent")))
+    border.width: root.bordered && !root.flat && !root.active ? 1 : 0
+    border.color: root.iosMode && root.bordered
+        ? Theme.iosGlassBorder
+        : Theme.alpha(Theme.border, 0.6)
     opacity: root.enabled ? 1 : 0.4
 
     Behavior on color { ColorAnimation { duration: 120 } }
+
+    GlassOverlay {
+        visible: Theme.ios && root.bordered && !root.flat && !root.active
+    }
 
     Text {
         anchors.centerIn: parent
@@ -56,7 +71,7 @@ Rectangle {
             id: badgeLabel
             anchors.centerIn: parent
             text: root.badge > 99 ? "99+" : String(root.badge)
-            color: Theme.onDanger
+            color: Theme.dangerText
             font.family: Theme.fontFamily
             font.pixelSize: 9
             font.weight: Font.DemiBold

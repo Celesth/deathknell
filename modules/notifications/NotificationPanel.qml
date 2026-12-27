@@ -72,10 +72,12 @@ PanelWindow {
             anchors.rightMargin: 12 * win.uiScale
             scale: win.uiScale
             transformOrigin: Item.TopRight
-            radius: 20
-            color: Theme.surface
+            radius: Theme.ios ? 28 : 20
+            color: Theme.ios ? Theme.alpha(Theme.canvas, 0.97) : Theme.surface
             border.width: 1
-            border.color: Theme.alpha(Theme.border, 0.9)
+            border.color: Theme.ios
+                ? Theme.alpha(Theme.outline, 0.25)
+                : Theme.alpha(Theme.border, 0.9)
 
             MouseArea { anchors.fill: parent }
 
@@ -92,14 +94,18 @@ PanelWindow {
                         width: 36
                         height: 36
                         radius: 18
-                        color: Theme.alpha(Theme.surfaceHigh, 0.9)
+                        color: Theme.ios
+                            ? Theme.iosFill
+                            : Theme.alpha(Theme.surfaceHigh, 0.9)
 
                         Text {
                             anchors.centerIn: parent
                             text: NotificationService.dnd ? "󰂛" : "󰂚"
-                            color: NotificationService.dnd ? Theme.muted : Theme.accent
+                            color: Theme.ios
+                                ? Theme.text
+                                : (NotificationService.dnd ? Theme.muted : Theme.accent)
                             font.family: Theme.iconFont
-                            font.pixelSize: 17
+                            font.pixelSize: Theme.ios ? 18 : 17
                         }
                     }
 
@@ -112,8 +118,8 @@ PanelWindow {
                             text: "Notifications"
                             color: Theme.text
                             font.family: Theme.fontFamily
-                            font.pixelSize: 18
-                            font.weight: Font.DemiBold
+                            font.pixelSize: Theme.ios ? 22 : 18
+                            font.weight: Theme.ios ? Font.Bold : Font.DemiBold
                         }
 
                         Text {
@@ -124,7 +130,7 @@ PanelWindow {
                                     + (NotificationService.count === 1 ? " notification" : " notifications"))
                             color: Theme.muted
                             font.family: Theme.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.ios ? 12 : 10
                             elide: Text.ElideRight
                         }
                     }
@@ -163,7 +169,7 @@ PanelWindow {
                             text: "Do not disturb"
                             color: Theme.muted
                             font.family: Theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.ios ? 13 : 11
                         }
                     }
 
@@ -209,9 +215,11 @@ PanelWindow {
 
                                 width: listColumn.width
                                 height: Math.max(58, cardRow.implicitHeight + 22)
-                                radius: 12
-                                color: Theme.alpha(Theme.surfaceHigh, 0.72)
-                                border.width: 1
+                                radius: Theme.ios ? 14 : 12
+                                color: Theme.ios
+                                    ? Theme.grouped
+                                    : Theme.alpha(Theme.surfaceHigh, 0.72)
+                                border.width: card.critical || !Theme.ios ? 1 : 0
                                 border.color: card.critical
                                     ? Theme.alpha(Theme.danger, 0.7)
                                     : Theme.alpha(Theme.border, 0.6)
@@ -244,8 +252,10 @@ PanelWindow {
                                         id: iconBox
                                         width: 30
                                         height: 30
-                                        radius: 9
-                                        color: Theme.alpha(Theme.surfaceHighest, 0.9)
+                                        radius: Theme.ios ? 8 : 9
+                                        color: Theme.ios
+                                            ? Theme.iosFill
+                                            : Theme.alpha(Theme.surfaceHighest, 0.9)
                                         clip: true
 
                                         Image {

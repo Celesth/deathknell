@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.services
 
-// Material-style list item used inside settings cards.
+// List item used inside settings cards. Material-style outside iOS mode;
+// inside iOS mode it becomes a flat grouped row with a hairline divider.
 Rectangle {
     id: root
 
@@ -10,18 +11,24 @@ Rectangle {
     property string description: ""
     property string keywords: ""
     property string section: ""
-    property int verticalPadding: 12
-    property int horizontalPadding: 12
+    property bool showDivider: true
+    property int verticalPadding: Theme.ios ? 11 : 12
+    property int horizontalPadding: Theme.ios ? 16 : 12
 
+    readonly property bool iosMode: Theme.ios
     readonly property string searchText: (root.section + " " + root.label + " "
         + root.description + " " + root.keywords).toLowerCase()
 
     default property alias contentData: holder.data
 
     Layout.fillWidth: true
-    implicitHeight: layout.implicitHeight + root.verticalPadding * 2
-    radius: 14
-    color: hover.hovered ? Theme.alpha(Theme.surfaceHigh, 0.55) : "transparent"
+    implicitHeight: root.iosMode
+        ? Math.max(52, layout.implicitHeight + root.verticalPadding * 2)
+        : layout.implicitHeight + root.verticalPadding * 2
+    radius: root.iosMode ? 0 : 14
+    color: !root.iosMode && hover.hovered
+        ? Theme.alpha(Theme.surfaceHigh, 0.55)
+        : "transparent"
 
     Behavior on color { ColorAnimation { duration: 120 } }
 
@@ -38,13 +45,13 @@ Rectangle {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 3
+            spacing: root.iosMode ? 2 : 3
 
             Text {
                 text: root.label
                 color: Theme.text
                 font.family: Theme.fontFamily
-                font.pixelSize: 13
+                font.pixelSize: root.iosMode ? 14 : 13
                 font.weight: Font.Medium
                 Layout.fillWidth: true
                 elide: Text.ElideRight
@@ -55,7 +62,7 @@ Rectangle {
                 text: root.description
                 color: Theme.muted
                 font.family: Theme.fontFamily
-                font.pixelSize: 11
+                font.pixelSize: root.iosMode ? 12 : 11
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
             }
@@ -66,6 +73,16 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             spacing: 8
         }
+    }
+
+    Rectangle {
+        visible: root.iosMode && root.showDivider
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: root.horizontalPadding
+        height: 1
+        color: Theme.iosSeparator
     }
 
     HoverHandler {

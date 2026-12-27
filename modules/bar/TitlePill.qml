@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.components
 
 Rectangle {
     id: root
@@ -10,10 +11,12 @@ Rectangle {
     width: Math.min(root.maxWidth, Math.max(110, label.implicitWidth + 38))
     height: Config.bar.height
     radius: height / 2
-    color: Theme.alpha(Theme.surface, 0.82)
+    color: Theme.barSurface
     border.width: 1
-    border.color: Theme.alpha(Theme.border, 0.7)
+    border.color: Theme.barBorder
     clip: true
+
+    GlassOverlay {}
 
     // Morph smoothly when the title grows/shrinks (longer app names).
     Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }

@@ -62,12 +62,14 @@ PanelWindow {
 
                     width: toastColumn.width
                     height: Math.max(54, toastRow.implicitHeight + 20)
-                    radius: 12
-                    color: Theme.surface
+                    radius: Theme.ios ? 20 : 12
+                    color: Theme.ios ? Theme.iosGlassStrong : Theme.surface
                     border.width: 1
                     border.color: toast.critical
                         ? Theme.alpha(Theme.danger, 0.85)
-                        : Theme.alpha(Theme.border, 0.8)
+                        : (Theme.ios
+                            ? Theme.iosGlassBorder
+                            : Theme.alpha(Theme.border, 0.8))
 
                     opacity: 0
                     property real slide: 9
@@ -78,6 +80,10 @@ PanelWindow {
                     Component.onCompleted: {
                         toast.opacity = 1;
                         toast.slide = 0;
+                    }
+
+                    GlassOverlay {
+                        visible: Theme.ios && !toast.critical
                     }
 
                     MouseArea {
@@ -101,8 +107,10 @@ PanelWindow {
                             id: toastIconBox
                             width: 28
                             height: 28
-                            radius: 8
-                            color: Theme.alpha(Theme.surfaceHigh, 0.95)
+                            radius: Theme.ios ? 8 : 8
+                            color: Theme.ios
+                                ? Theme.iosFill
+                                : Theme.alpha(Theme.surfaceHigh, 0.95)
                             clip: true
 
                             Image {

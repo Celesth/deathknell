@@ -155,10 +155,14 @@ PanelWindow {
             height: win.panelHeight
             anchors.centerIn: parent
             scale: win.uiScale
-            radius: 24
-            color: Theme.alpha(Theme.surface, 0.97)
+            radius: Theme.ios ? 30 : 24
+            color: Theme.ios
+                ? Theme.alpha(Theme.canvas, 0.97)
+                : Theme.alpha(Theme.surface, 0.97)
             border.width: 1
-            border.color: Theme.alpha(Theme.border, 0.85)
+            border.color: Theme.ios
+                ? Theme.alpha(Theme.outline, 0.25)
+                : Theme.alpha(Theme.border, 0.85)
 
             MouseArea { anchors.fill: parent }
 
@@ -179,8 +183,8 @@ PanelWindow {
                             text: "Wallpapers"
                             color: Theme.text
                             font.family: Theme.fontFamily
-                            font.pixelSize: 20
-                            font.weight: Font.DemiBold
+                            font.pixelSize: Theme.ios ? 28 : 20
+                            font.weight: Theme.ios ? Font.Bold : Font.DemiBold
                         }
 
                         Text {
@@ -189,7 +193,7 @@ PanelWindow {
                                 + WallpaperService.files.length + " files"
                             color: Theme.muted
                             font.family: Theme.fontFamily
-                            font.pixelSize: 11
+                            font.pixelSize: Theme.ios ? 12 : 11
                             elide: Text.ElideRight
                         }
                     }
@@ -233,8 +237,10 @@ PanelWindow {
                         width: matugenRow.width + 20
                         height: 34
                         radius: 17
-                        color: Theme.alpha(Theme.surfaceHigh, 0.75)
-                        border.width: 1
+                        color: Theme.ios
+                            ? Theme.iosFill
+                            : Theme.alpha(Theme.surfaceHigh, 0.75)
+                        border.width: Theme.ios ? 0 : 1
                         border.color: Theme.alpha(Theme.border, 0.65)
 
                         Row {
@@ -311,9 +317,11 @@ PanelWindow {
                             anchors.fill: parent
                             anchors.rightMargin: 10
                             anchors.bottomMargin: 10
-                            radius: 14
-                            color: Theme.alpha(Theme.surfaceLow, 0.9)
-                            border.width: WallpaperService.currentPath === gridItem.modelData ? 2 : 1
+                            radius: Theme.ios ? 16 : 14
+                            color: Theme.ios
+                                ? Theme.grouped
+                                : Theme.alpha(Theme.surfaceLow, 0.9)
+                            border.width: WallpaperService.currentPath === gridItem.modelData ? 2 : (Theme.ios ? 0 : 1)
                             border.color: WallpaperService.currentPath === gridItem.modelData
                                 ? Theme.accent
                                 : (mouse.containsMouse
@@ -368,7 +376,7 @@ PanelWindow {
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰄬"
-                                    color: Theme.onAccent
+                                    color: Theme.accentText
                                     font.family: Theme.iconFont
                                     font.pixelSize: 12
                                 }
@@ -452,10 +460,14 @@ PanelWindow {
             height: cropColumn.implicitHeight + 44
             anchors.centerIn: parent
             scale: win.uiScale
-            radius: 24
-            color: Theme.alpha(Theme.surface, 0.98)
+            radius: Theme.ios ? 30 : 24
+            color: Theme.ios
+                ? Theme.alpha(Theme.canvas, 0.98)
+                : Theme.alpha(Theme.surface, 0.98)
             border.width: 1
-            border.color: Theme.alpha(Theme.border, 0.9)
+            border.color: Theme.ios
+                ? Theme.alpha(Theme.outline, 0.25)
+                : Theme.alpha(Theme.border, 0.9)
             z: 20
 
             MouseArea { anchors.fill: parent }
@@ -481,8 +493,8 @@ PanelWindow {
                             text: "Adjust framing"
                             color: Theme.text
                             font.family: Theme.fontFamily
-                            font.pixelSize: 18
-                            font.weight: Font.DemiBold
+                            font.pixelSize: Theme.ios ? 22 : 18
+                            font.weight: Theme.ios ? Font.Bold : Font.DemiBold
                         }
 
                         Text {
@@ -509,9 +521,9 @@ PanelWindow {
                     id: cropViewport
                     width: parent.width
                     height: width / win.screenAspect
-                    radius: 14
+                    radius: Theme.ios ? 16 : 14
                     color: Theme.alpha("#000000", 0.72)
-                    border.width: 1
+                    border.width: Theme.ios ? 0 : 1
                     border.color: Theme.alpha(Theme.border, 0.8)
                     clip: true
 

@@ -15,12 +15,14 @@ Rectangle {
     radius: height / 2
     clip: true
     opacity: root.active ? 1 : 0
-    color: Theme.alpha(Theme.surface, 0.82)
+    color: Theme.barSurface
     border.width: 1
-    border.color: Theme.alpha(Theme.border, 0.7)
+    border.color: Theme.barBorder
 
     Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
     Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+    GlassOverlay {}
 
     Row {
         id: row

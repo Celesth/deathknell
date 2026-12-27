@@ -102,6 +102,7 @@ Configuration
 
 Theme
   theme dark|light|toggle|status
+  theme ios [on|off|toggle]   iOS UI mode (monochrome matugen + iOS styling)
 
 Environment
   DEATHKNELL_CONFIG_NAME      Quickshell config name (default: deathknell)
@@ -386,6 +387,7 @@ case "$cmd" in
         sub="${1:-status}"
         case "$sub" in
             dark | light | toggle) ipc theme mode "$sub" ;;
+            ios) ipc theme ios "${1:-toggle}" ;;
             status) ipc theme status | pretty ;;
             *) die "unknown theme command: $sub" ;;
         esac

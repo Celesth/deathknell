@@ -41,7 +41,8 @@ Singleton {
             prefer: "saturation"
         },
         ui: {
-            scale: 1.0
+            scale: 1.0,
+            ios: false
         },
         audio: {
             step: 5
@@ -63,7 +64,7 @@ Singleton {
     readonly property var bar: root.data.bar || ({})
     readonly property var wallpaper: root.data.wallpaper || ({})
     readonly property var theme: root.data.theme || ({})
-    readonly property var ui: root.data.ui || ({ scale: 1 })
+    readonly property var ui: root.data.ui || ({ scale: 1, ios: false })
     readonly property var audio: root.data.audio || ({})
     readonly property var recording: root.data.recording || ({})
     readonly property var notifications: root.data.notifications || ({ dnd: false, toastTimeout: 5, maxHistory: 40 })
@@ -99,7 +100,8 @@ Singleton {
                 prefer: "saturation"
             },
             ui: {
-                scale: 1.0
+                scale: 1.0,
+                ios: false
             },
             audio: {
                 step: 5

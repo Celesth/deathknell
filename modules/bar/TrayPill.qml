@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import qs.services
+import qs.components
 
 // Capsule of StatusNotifierItem icons. Quickshell registers the tray watcher,
 // so apps can publish icons here as soon as the shell starts.
@@ -19,25 +20,29 @@ Rectangle {
 
     // Screen this capsule lives on, so the menu overlay opens on the right one.
     property string screenName: ""
+    // When embedded in the unified iOS status dock, drop the capsule chrome.
+    property bool embedded: false
 
     readonly property var items: SystemTray.items ? SystemTray.items.values : []
     readonly property bool hasItems: items.length > 0 && Config.bar.showTray !== false
 
     visible: hasItems
-    width: hasItems ? row.implicitWidth + 12 : 0
+    width: hasItems ? row.implicitWidth + (root.embedded ? 2 : 12) : 0
     height: Config.bar.height
     radius: height / 2
-    color: Theme.alpha(Theme.surface, 0.82)
-    border.width: 1
-    border.color: Theme.alpha(Theme.border, 0.7)
-    clip: true
+    color: root.embedded ? "transparent" : Theme.barSurface
+    border.width: root.embedded ? 0 : 1
+    border.color: Theme.barBorder
+    clip: !root.embedded
+
+    GlassOverlay { visible: Theme.ios && !root.embedded }
 
     Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 2
+        spacing: root.embedded ? 0 : 2
 
         Repeater {
             model: SystemTray.items
@@ -51,14 +56,18 @@ Rectangle {
                     && tile.modelData.status === Status.NeedsAttention
                 readonly property bool hasIcon: (tile.modelData.icon || "").length > 0
 
-                width: 28
-                height: 28
+                width: root.embedded ? 30 : 28
+                height: root.embedded ? 30 : 28
                 anchors.verticalCenter: parent.verticalCenter
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 8
-                    color: area.containsMouse ? Theme.alpha(Theme.surfaceHigh, 0.95) : "transparent"
+                    radius: root.embedded ? 10 : 8
+                    color: area.containsMouse
+                        ? (Theme.ios
+                            ? Theme.iosFill
+                            : Theme.alpha(Theme.surfaceHigh, 0.95))
+                        : "transparent"
                     Behavior on color { ColorAnimation { duration: 110 } }
                 }
 

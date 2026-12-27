@@ -1,5 +1,6 @@
 import QtQuick
 import qs.services
+import qs.components
 
 Rectangle {
     id: root
@@ -11,24 +12,26 @@ Rectangle {
         root.clock12h ? "h:mm AP" : "HH:mm")
     readonly property string date: Qt.formatDateTime(root.now, "ddd d MMM")
 
-    width: row.implicitWidth + 20
+    width: row.implicitWidth + (Theme.ios ? 24 : 20)
     height: Config.bar.height
     radius: height / 2
-    color: Theme.alpha(Theme.surface, 0.82)
+    color: Theme.barSurface
     border.width: 1
-    border.color: Theme.alpha(Theme.border, 0.7)
+    border.color: Theme.barBorder
+
+    GlassOverlay {}
 
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 9
+        spacing: Theme.ios ? 7 : 9
 
         Text {
             text: root.time
             color: Theme.text
-            font.family: Theme.monoFont
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
+            font.family: Theme.ios ? Theme.fontFamily : Theme.monoFont
+            font.pixelSize: Theme.ios ? 13 : 12
+            font.weight: Theme.ios ? Font.Bold : Font.DemiBold
             anchors.verticalCenter: parent.verticalCenter
         }
 

@@ -120,7 +120,8 @@ Singleton {
         }
         matugenProc.command = [
             "bash", Util.scriptDir + "/matugen.sh", abs,
-            Config.theme.mode, Config.theme.type, Config.theme.prefer
+            Config.theme.mode, Config.theme.type, Config.theme.prefer,
+            Config.ui.ios === true ? "monochrome" : "color"
         ];
         matugenProc.running = true;
     }
@@ -296,6 +297,21 @@ Singleton {
 
         Config.set("wallpaper.matugen", on);
         if (on)
+            root.runMatugen(root.currentPath);
+        return on ? "on" : "off";
+    }
+
+    function setIosMode(value) {
+        let on;
+        if (value === true || value === "true" || value === "on" || value === "1")
+            on = true;
+        else if (value === false || value === "false" || value === "off" || value === "0")
+            on = false;
+        else
+            on = Config.ui.ios !== true;
+
+        Config.set("ui.ios", on);
+        if (root.matugenEnabled)
             root.runMatugen(root.currentPath);
         return on ? "on" : "off";
     }

@@ -115,6 +115,8 @@ Tap **SUPER** (either side) to open deathknell's own launcher centred at the
 pointer's position. A centred search capsule sits above a compact cover-flow
 deck of app cards: five fixed card slots keep the selected app in focus with
 its neighbours dimmed to either side, and the deck wraps around the results.
+Opening morphs the search capsule out of a small pill at the pointer while the
+cards fan out with a staggered cascade; closing reverses the same animation.
 The launcher is entirely static — no physics loop, no per-frame timer and no
 canvas repaints — so it costs only the visible cards when open and nothing
 when closed.
@@ -128,6 +130,26 @@ With no query, the whole app list is browsable in alphabetical order.
 
 `deathknell launcher toggle|open|close|status` drives the same overlay; `SUPER`
 is bound to `deathknell launcher toggle`.
+
+## iOS UI mode
+
+Settings → Appearance → **iOS UI mode** (or `deathknell theme ios on`) switches
+the shell to an iOS-inspired design in both dark and light themes:
+
+- flat grouped cards with uppercase section headers and hairline row dividers
+  in Settings, the wallpaper picker, notifications and tray menus;
+- liquid-glass capsules in the bar, search field and launcher caption, with
+  plain monochrome glyphs instead of filled Material surfaces;
+- wide green iOS switches with a stretch-on-press thumb, and sliding pill
+  segmented controls for Dark / Light and other choices;
+- a true monochrome matugen palette (`scheme-monochrome`) for both dark and
+  light, with every generated file post-processed to grayscale so even
+  semantic error colours stay black/white. Terminal, GTK, KDE, fuzzel, btop,
+  Helium and Neovim all follow it.
+
+The setting is stored as `ui.ios` in `~/.config/deathknell/config.json` and
+toggling it re-runs matugen with the new palette mode. `deathknell theme ios`
+also accepts `on`, `off` and `toggle`.
 
 ## Notifications
 
@@ -249,7 +271,9 @@ The same run also themes the terminal stack:
   copy that spec or set `LazyVim` `opts.colorscheme = "deathknell"`.
 
 These files are rewritten on every wallpaper change, so hand edits are
-overwritten; keep customisations in the templates instead.
+overwritten; keep customisations in the templates instead. When iOS UI mode is
+on, matugen is invoked with `scheme-monochrome` and the generated files are
+post-processed to pure grayscale, regardless of the dark/light theme mode.
 
 ### Neovim VS Code-style keymaps
 
@@ -344,6 +368,7 @@ deathknell config list
 deathknell config edit
 
 deathknell theme dark|light|toggle|status
+deathknell theme ios on|off|toggle
 deathknell ipc <target> <function> [args…]
 ```
 
@@ -382,7 +407,8 @@ deathknell audio status | jq -r .volume
     "prefer": "saturation"
   },
   "ui": {
-    "scale": 1.0
+    "scale": 1.0,
+    "ios": false
   },
   "audio": { "step": 5 },
   "recording": {

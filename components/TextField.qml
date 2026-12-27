@@ -12,11 +12,11 @@ Rectangle {
 
     implicitHeight: 34
     height: implicitHeight
-    radius: 9
-    color: Theme.alpha(Theme.surfaceHigh, 0.75)
-    border.width: 1
+    radius: Theme.ios ? height / 2 : 9
+    color: Theme.ios ? Theme.iosFill : Theme.alpha(Theme.surfaceHigh, 0.75)
+    border.width: Theme.ios ? (input.activeFocus ? 1 : 0) : 1
     border.color: input.activeFocus
-        ? Theme.alpha(Theme.accent, 0.8)
+        ? Theme.alpha(Theme.accent, Theme.ios ? 0.55 : 0.8)
         : Theme.alpha(Theme.border, 0.65)
     clip: true
 
@@ -28,7 +28,7 @@ Rectangle {
         verticalAlignment: TextInput.AlignVCenter
         color: Theme.text
         selectionColor: Theme.accent
-        selectedTextColor: Theme.onAccent
+        selectedTextColor: Theme.accentText
         font.family: Theme.fontFamily
         font.pixelSize: 12
         clip: true
