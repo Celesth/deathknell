@@ -88,21 +88,30 @@ SUPER + CTRL + SHIFT + R deathknell restart
 
 ## The bar
 
-- Floating capsules with shadcn-ish borders and matugen-tinted surfaces.
-- Workspace pill: click a number to switch; occupied workspaces get an accent dot.
-- Centre title pill for the focused window on that monitor. Its width eases to
-  the new title, so longer app names grow the capsule instead of snapping.
-- MPRIS pill with artwork, title/artist, previous / play-pause / next. It lives
-  beside the title and morphs out of the title capsule's right edge when a
-  player appears, shrinking the title if the bar gets tight. Hidden (width 0)
-  when no player is present.
-- A quiet clock pill (`h:mm AM/PM · day date`; switch to 24-hour in Settings).
-- System tray capsule that only appears when an app publishes a StatusNotifier
-  icon. Left click activates, right click opens the app's DBus menu (or
-  secondary-activates), the wheel scrolls (e.g. mixer volume).
-- Notification bell with an unread badge. Left click opens the notification
-  centre, right click toggles do-not-disturb.
-- Wallpaper button that opens the picker, and a settings button for the shell.
+The default bar is a HyperOS-inspired frosted shelf: one continuous floating
+glass surface across the top with a soft accent halo, glossy sheen and bright
+inner rim. Everything lives inside that single shelf:
+
+- **Left**: a HyperOS-style workspace strip with a sliding gradient pill that
+  glides between slots (occupied workspaces get an accent dot), a hairline
+  divider, and a stacked clock (`h:mm AM/PM` over `weekday, day month`; switch
+  to 24-hour in Settings).
+- **Centre**: a raised accent-tinted **Super Island** for the focused window's
+  title. When a player is active it expands with a springy morph into a live
+  now-playing activity showing artwork, track/artist, playing indicator and
+  previous / play-pause / next controls. Hidden when neither title nor media
+  is shown.
+- **Right**: the system tray embedded directly in the shelf (only appears when
+  an app publishes a StatusNotifier icon; left click activates, right click
+  opens the app's DBus menu, the wheel scrolls) followed by squircle
+  quick-control tiles: notification bell with unread badge (left click opens
+  the notification centre, right click toggles do-not-disturb), wallpaper
+  picker, and settings. Tiles lift on hover and squish on press.
+
+In iOS UI mode the bar switches to separate liquid-glass capsules instead: the
+clock and a segmented workspace control on the left, a near-black Dynamic
+Island in the centre (title + compact live now-playing), and one unified glass
+status dock on the right.
 
 The bar stores its settings in `~/.config/deathknell/config.json`
 (created on first start). The settings overlay groups options into Material-style
@@ -139,7 +148,10 @@ the shell to an iOS-inspired design in both dark and light themes:
 - flat grouped cards with uppercase section headers and hairline row dividers
   in Settings, the wallpaper picker, notifications and tray menus;
 - liquid-glass capsules in the bar, search field and launcher caption, with
-  plain monochrome glyphs instead of filled Material surfaces;
+  plain monochrome glyphs instead of filled Material surfaces. The iOS bar puts
+  the clock and a segmented workspace control on the left, a near-black Dynamic
+  Island (window title + compact now-playing) in the centre, and a single
+  unified status dock (tray, bell, wallpaper, settings) on the right;
 - wide green iOS switches with a stretch-on-press thumb, and sliding pill
   segmented controls for Dark / Light and other choices;
 - a true monochrome matugen palette (`scheme-monochrome`) for both dark and

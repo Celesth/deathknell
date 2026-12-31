@@ -11,6 +11,8 @@ Rectangle {
     // Flat icon buttons sit inside a shared dock: no surface of their own,
     // just a hover fill or active accent pill.
     property bool flat: false
+    // Override the pill radius for squircle HyperOS tiles (-1 = pill).
+    property real cornerRadius: -1
     property int buttonSize: 30
     property color foreground: root.active ? Theme.accentText : Theme.text
     property int badge: 0
@@ -25,7 +27,7 @@ Rectangle {
     width: implicitWidth
     height: implicitHeight
 
-    radius: height / 2
+    radius: root.cornerRadius >= 0 ? root.cornerRadius : height / 2
     color: root.active
         ? Theme.accent
         : (root.iosMode && root.flat
@@ -40,6 +42,19 @@ Rectangle {
     opacity: root.enabled ? 1 : 0.4
 
     Behavior on color { ColorAnimation { duration: 120 } }
+
+    // Fluid hover lift / press squish.
+    transform: Scale {
+        xScale: root.enabled
+            ? (hover.pressed ? 0.92 : (hover.containsMouse ? 1.07 : 1.0))
+            : 1.0
+        yScale: xScale
+        origin.x: root.width / 2
+        origin.y: root.height / 2
+        Behavior on xScale {
+            NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+        }
+    }
 
     GlassOverlay {
         visible: Theme.ios && root.bordered && !root.flat && !root.active
