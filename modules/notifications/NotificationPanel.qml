@@ -21,7 +21,43 @@ PanelWindow {
     readonly property int panelWidth: Math.min(410, (win.width - 40) / win.uiScale)
     readonly property int panelHeight: Math.min(620, (win.height - win.barInset - 22) / win.uiScale)
 
-    onOpenChanged: if (win.open) NotificationService.markRead()
+    property real progress: 0
+    property bool closing: false
+    readonly property bool shown: win.open || win.closing || win.progress > 0
+    readonly property real p: Math.max(0, Math.min(1, win.progress))
+
+    onOpenChanged: {
+        if (win.open) {
+            win.closing = false;
+            NotificationService.markRead();
+            progressAnim.stop();
+            progressAnim.duration = Theme.ios ? 360 : 300;
+            progressAnim.easing.type = Easing.OutCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 1;
+            progressAnim.start();
+        } else if (win.visible || win.closing) {
+            win.closing = true;
+            progressAnim.stop();
+            progressAnim.duration = 210;
+            progressAnim.easing.type = Easing.InCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 0;
+            progressAnim.start();
+        }
+    }
+
+    NumberAnimation {
+        id: progressAnim
+        target: win
+        property: "progress"
+        onFinished: {
+            if (!win.open) {
+                win.closing = false;
+                win.progress = 0;
+            }
+        }
+    }
 
     anchors {
         top: true
@@ -30,7 +66,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
-    visible: win.open
+    visible: win.shown
     exclusionMode: ExclusionMode.Ignore
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -55,6 +91,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             color: Theme.alpha("#000000", 0.34)
+            opacity: win.p
 
             MouseArea {
                 anchors.fill: parent
@@ -70,8 +107,12 @@ PanelWindow {
             anchors.right: parent.right
             anchors.topMargin: win.barInset
             anchors.rightMargin: 12 * win.uiScale
-            scale: win.uiScale
             transformOrigin: Item.TopRight
+            scale: win.uiScale * (0.92 + 0.08 * win.p)
+            opacity: Math.min(1, win.p * 1.2)
+            transform: Translate {
+                y: -(1 - win.p) * 18 * win.uiScale
+            }
             radius: Theme.ios ? 28 : 20
             color: Theme.ios ? Theme.alpha(Theme.canvas, 0.97) : Theme.surface
             border.width: 1

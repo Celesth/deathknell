@@ -12,6 +12,7 @@ Singleton {
     property bool wallpaperOpen: false
     property bool notificationsOpen: false
     property bool launcherOpen: false
+    property bool quickTilesOpen: false
     property real launcherX: 0
     property real launcherY: 0
     property bool trayMenuOpen: false
@@ -39,6 +40,7 @@ Singleton {
         root.notificationsOpen = false;
         root.trayMenuOpen = false;
         root.launcherOpen = false;
+        root.quickTilesOpen = false;
         root.overlayScreen = screenName || root.focusedScreenName();
         root.settingsOpen = true;
     }
@@ -62,6 +64,7 @@ Singleton {
         root.notificationsOpen = false;
         root.trayMenuOpen = false;
         root.launcherOpen = false;
+        root.quickTilesOpen = false;
         root.overlayScreen = screenName || root.focusedScreenName();
         root.wallpaperOpen = true;
     }
@@ -86,6 +89,7 @@ Singleton {
         root.notificationsOpen = false;
         root.trayMenuOpen = false;
         root.launcherOpen = false;
+        root.quickTilesOpen = false;
     }
 
     function openNotifications(screenName) {
@@ -93,6 +97,7 @@ Singleton {
         root.wallpaperOpen = false;
         root.trayMenuOpen = false;
         root.launcherOpen = false;
+        root.quickTilesOpen = false;
         root.overlayScreen = screenName || root.focusedScreenName();
         root.notificationsOpen = true;
     }
@@ -108,6 +113,7 @@ Singleton {
         root.wallpaperOpen = false;
         root.notificationsOpen = false;
         root.launcherOpen = false;
+        root.quickTilesOpen = false;
         root.trayMenuHandle = handle;
         root.trayMenuTitle = title || "";
         root.trayMenuIcon = icon || "";
@@ -137,6 +143,7 @@ Singleton {
         root.wallpaperOpen = false;
         root.notificationsOpen = false;
         root.trayMenuOpen = false;
+        root.quickTilesOpen = false;
         root.overlayScreen = screenName || root.focusedScreenName();
         root.launcherX = Number(x) || 0;
         root.launcherY = Number(y) || 0;
@@ -155,6 +162,30 @@ Singleton {
             return false;
         }
         return root.openLauncher(target, x, y);
+    }
+
+    function openQuickTiles(screenName) {
+        root.settingsOpen = false;
+        root.wallpaperOpen = false;
+        root.notificationsOpen = false;
+        root.trayMenuOpen = false;
+        root.launcherOpen = false;
+        root.overlayScreen = screenName || root.focusedScreenName();
+        root.quickTilesOpen = true;
+        return true;
+    }
+
+    function closeQuickTiles() {
+        root.quickTilesOpen = false;
+    }
+
+    function toggleQuickTiles(screenName) {
+        const target = screenName || root.overlayScreen || root.focusedScreenName();
+        if (root.quickTilesOpen && root.overlayScreen === target) {
+            root.quickTilesOpen = false;
+            return false;
+        }
+        return root.openQuickTiles(target);
     }
 
     function openCropEditor(path) {

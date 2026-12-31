@@ -5,9 +5,9 @@ import qs.modules.bar
 
 // New default bar: a single HyperOS-inspired frosted shelf floating across the
 // top. One continuous glass surface holds the workspace slider and stacked
-// clock on the left, a raised accent-tinted Super Island in the centre
-// (window title + live now-playing), and the tray / quick controls on the
-// right. The iOS mode uses IosBar instead.
+// clock on the left, the focused window title and live now-playing inline in
+// the centre, and the tray / quick controls on the right. The iOS mode uses
+// IosBar instead.
 Item {
     id: root
 
@@ -26,8 +26,8 @@ Item {
     scale: root.uiScale
     transformOrigin: Item.TopLeft
 
-    readonly property real islandMaxWidth: Math.max(200,
-        Math.min(640, root.width - leftZone.width - rightZone.width - 72))
+    readonly property real centerMaxWidth: Math.max(200,
+        Math.min(700, root.width - leftZone.width - rightZone.width - 72))
 
     Timer {
         interval: 5000
@@ -127,14 +127,14 @@ Item {
         }
     }
 
-    // Centre: raised HyperOS Super Island.
-    SuperIsland {
-        id: island
+    // Centre: window title + media inline on the main shelf itself.
+    BarCenter {
+        id: centerContent
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         title: root.activeTitle
-        maxWidth: root.islandMaxWidth
+        maxWidth: root.centerMaxWidth
     }
 
     // Right: tray + squircle quick-control tiles inside the shelf.

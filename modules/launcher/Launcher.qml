@@ -4,11 +4,10 @@ import Quickshell.Wayland
 import qs.services
 import qs.components
 
-// SUPER launcher: a compact cover-flow deck that opens at the pointer.
-// The search capsule morphs out of a small pill at the pointer, then the app
-// cards fan out beneath it (inspired by Caelestia's launcher popup). There is
-// no per-frame timer, physics loop or canvas repaint: only the five visible
-// cards exist, so the overlay is cheap on both CPU and GPU.
+// SUPER launcher: a HyperOS-style app drawer. A frosted glass sheet slides
+// and scales into the centre of the monitor with a smooth ease-out, its app
+// grid cascades in with a short stagger, and closing reverses with ease-in.
+// Only the visible grid cells are instantiated by GridView.
 PanelWindow {
     id: win
 
@@ -18,38 +17,21 @@ PanelWindow {
     readonly property string screenName: win.modelData ? win.modelData.name : ""
     readonly property bool open: UiState.launcherOpen
         && UiState.overlayScreen === win.screenName
-    readonly property bool shown: win.open || win.closing
+    readonly property bool shown: win.open || win.closing || win.progress > 0
     readonly property real s: Theme.scale
 
-    // Design-space metrics (scaled by uiScale).
-    readonly property real fieldWidth: 382 * win.s
-    readonly property real fieldHeight: 54 * win.s
-    readonly property real contentW: 512 * win.s
-    readonly property real topReach: 27 * win.s
-    readonly property real bottomReach: 242 * win.s
-    readonly property real contentH: win.topReach + win.bottomReach
+    readonly property real barInset: (Config.bar.height + Config.bar.margin * 2 + 10) * win.s
+    readonly property int panelWidth: Math.min(880, (win.width - 64) / win.s)
+    readonly property int panelHeight: Math.min(700,
+        (win.height - win.barInset - 24 * win.s) / win.s)
+    readonly property int gridColumns: Math.max(4, Math.min(6,
+        Math.floor((win.panelWidth - 48) / 128)))
+    readonly property real topMargin: win.barInset + Math.max(0,
+        (win.height - win.barInset - 24 * win.s - win.panelHeight * win.s) / 2)
 
-    // Keep the whole deck on screen while opening under the pointer.
-    readonly property real originX: Math.max(12,
-        Math.min(win.width - win.contentW - 12,
-            UiState.launcherX - win.contentW / 2))
-    readonly property real originY: Math.max(12,
-        Math.min(win.height - win.contentH - 12,
-            UiState.launcherY - win.topReach))
-    readonly property real cx: win.originX + win.contentW / 2
-    readonly property real cy: win.originY + win.topReach
-    readonly property real carouselCenterY: win.cy + win.fieldHeight / 2
-        + 20 * win.s + 59 * win.s
-    readonly property real captionY: win.carouselCenterY + 59 * win.s + 22 * win.s
-
-    // Morph animation progress: 0 = collapsed at the pointer, 1 = expanded.
     property real progress: 0
     property bool closing: false
     readonly property real p: Math.max(0, Math.min(1, win.progress))
-    readonly property real searchW: win.fieldWidth * (0.36 + 0.64 * win.p)
-    readonly property real searchH: win.fieldHeight * (0.58 + 0.42 * win.p)
-    readonly property real contentFade:
-        Math.max(0, Math.min(1, (win.p - 0.42) / 0.58))
 
     property string query: ""
     property int selectedIndex: 0
@@ -66,10 +48,15 @@ PanelWindow {
     readonly property var selectedApp: win.selectedEntry ? win.selectedEntry.app : null
 
     function openFresh() {
+        LauncherService.refreshApps();
         win.query = "";
         input.text = "";
         win.selectedIndex = 0;
-        Qt.callLater(input.forceActiveFocus);
+        grid.scrollToTop();
+        Qt.callLater(() => {
+            input.forceActiveFocus();
+            grid.scrollToTop();
+        });
     }
 
     function close() {
@@ -86,6 +73,16 @@ PanelWindow {
         if (count === 0)
             return;
         win.selectedIndex = ((win.selectedIndex + delta) % count + count) % count;
+        grid.ensureSelectedVisible();
+    }
+
+    function moveByGrid(delta) {
+        const count = win.results.length;
+        if (count === 0)
+            return;
+        win.selectedIndex = Math.max(0, Math.min(count - 1,
+            win.selectedIndex + delta));
+        grid.ensureSelectedVisible();
     }
 
     function jumpSelection(index) {
@@ -93,6 +90,18 @@ PanelWindow {
         if (count === 0)
             return;
         win.selectedIndex = Math.max(0, Math.min(count - 1, index));
+        grid.ensureSelectedVisible();
+    }
+
+    function clearQuery() {
+        win.query = "";
+        input.text = "";
+        win.selectedIndex = 0;
+        input.forceActiveFocus();
+        Qt.callLater(() => {
+            grid.scrollToTop();
+            grid.ensureSelectedVisible();
+        });
     }
 
     onOpenChanged: {
@@ -100,15 +109,16 @@ PanelWindow {
             win.closing = false;
             win.openFresh();
             progressAnim.stop();
-            progressAnim.duration = Theme.ios ? 380 : 330;
+            progressAnim.duration = Theme.ios ? 440 : 400;
             progressAnim.easing.type = Easing.OutCubic;
             progressAnim.from = win.progress;
             progressAnim.to = 1;
             progressAnim.start();
+            Qt.callLater(input.forceActiveFocus);
         } else if (win.visible || win.closing) {
             win.closing = true;
             progressAnim.stop();
-            progressAnim.duration = 210;
+            progressAnim.duration = 250;
             progressAnim.easing.type = Easing.InCubic;
             progressAnim.from = win.progress;
             progressAnim.to = 0;
@@ -136,6 +146,11 @@ PanelWindow {
             win.selectedIndex = count - 1;
     }
 
+    onVisibleChanged: {
+        if (win.visible && win.open)
+            Qt.callLater(input.forceActiveFocus);
+    }
+
     anchors {
         top: true
         bottom: true
@@ -155,74 +170,164 @@ PanelWindow {
         anchors.fill: parent
         focus: win.open
 
-        // Dim scrim fades with the morph. Solid fill only, no blurred snapshot.
+        Keys.onEscapePressed: win.close()
+
+        // Dim scrim fades with the drawer.
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, Theme.ios ? 0.42 : 0.56)
+            color: Qt.rgba(0, 0, 0, Theme.ios ? 0.42 : 0.46)
             opacity: win.p
 
             MouseArea {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton
                 onClicked: win.close()
-                onWheel: wheel => {
-                    win.moveSelection(wheel.angleDelta.y > 0 ? -1 : 1);
-                    wheel.accepted = true;
-                }
             }
         }
 
-        Item {
-            anchors.fill: parent
+        Rectangle {
+            id: panel
 
-            AppCarousel {
-                anchors.fill: parent
-                results: win.results
-                selectedIndex: win.selectedIndex
-                centerX: win.cx
-                centerY: win.carouselCenterY
-                uiScale: win.s
-                revealProgress: win.p
+            width: win.panelWidth
+            height: win.panelHeight
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: win.topMargin
+            transformOrigin: Item.Center
+            scale: win.s * (0.94 + 0.06 * win.p)
+            opacity: Math.min(1, win.p * 1.18)
 
-                onAppClicked: app => LauncherService.launch(app)
-                onStepped: delta => win.moveSelection(delta)
+            transform: Translate {
+                y: (1 - win.p) * 30 * win.s
             }
 
-            // Centred search capsule that morphs out from a small pill.
-            Item {
-                id: inputWrap
-                width: win.searchW
-                height: win.searchH
-                x: win.cx - width / 2
-                y: win.cy - height / 2
-                z: 30
-                opacity: Math.min(1, win.p * 6 + 0.05)
+            radius: Theme.ios ? 36 : 34
+            color: Theme.ios
+                ? Theme.iosGlassStrong
+                : Theme.alpha(Theme.canvas, 0.80)
+            border.width: 1
+            border.color: Theme.ios
+                ? Theme.iosGlassBorder
+                : Theme.alpha(Theme.border, 0.55)
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: parent.width + 26 * win.s
-                    height: parent.height + 26 * win.s
-                    radius: height / 2
-                    color: Theme.ios
-                        ? Theme.alpha(Theme.accent, win.hasQuery ? 0.10 : 0.04)
-                        : Theme.alpha(Theme.accent, win.hasQuery ? 0.14 : 0.06)
-                    Behavior on color { ColorAnimation { duration: 140 } }
+            // Frosted glass sheen / highlight.
+            Rectangle {
+                visible: !Theme.ios
+                anchors.fill: parent
+                radius: parent.radius
+                gradient: Gradient {
+                    GradientStop {
+                        position: 0.0
+                        color: Qt.rgba(1, 1, 1, Theme.lightTheme ? 0.44 : 0.11)
+                    }
+                    GradientStop { position: 0.38; color: "transparent" }
+                    GradientStop {
+                        position: 1.0
+                        color: Qt.rgba(0, 0, 0, Theme.lightTheme ? 0.04 : 0.18)
+                    }
+                }
+            }
+
+            GlassOverlay { visible: Theme.ios }
+
+            MouseArea { anchors.fill: parent }
+
+            Item {
+                anchors.fill: parent
+                anchors.margins: 24
+                anchors.leftMargin: 26
+                anchors.rightMargin: 26
+
+                // ── Header ─────────────────────────────────────────────
+                Row {
+                    id: header
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 30
+                    spacing: 10
+
+                    Rectangle {
+                        width: 30
+                        height: 30
+                        radius: Theme.ios ? 10 : 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.ios
+                            ? Theme.iosFill
+                            : Theme.alpha(Theme.accent, 0.16)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰀻"
+                            color: Theme.ios ? Theme.text : Theme.accent
+                            font.family: Theme.iconFont
+                            font.pixelSize: 16
+                        }
+                    }
+
+                    Column {
+                        id: headerTitle
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 0
+
+                        Text {
+                            text: "Apps"
+                            color: Theme.text
+                            font.family: Theme.fontFamily
+                            font.pixelSize: Theme.ios ? 20 : 18
+                            font.weight: Theme.ios ? Font.Bold : Font.DemiBold
+                        }
+
+                        Text {
+                            text: win.hasQuery
+                                ? (win.results.length
+                                    + (win.results.length === 1 ? " match" : " matches"))
+                                : (LauncherService.apps.length
+                                    + (LauncherService.apps.length === 1 ? " app" : " apps"))
+                            color: Theme.muted
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 10
+                        }
+                    }
+
+                    Item {
+                        width: Math.max(0, header.width - 30 - headerTitle.width
+                            - closeBtn.width - 30)
+                        height: 1
+                    }
+
+                    IconButton {
+                        id: closeBtn
+                        icon: "󰅖"
+                        iconSize: 15
+                        buttonSize: 30
+                        bordered: true
+                        anchors.verticalCenter: parent.verticalCenter
+                        onClicked: win.close()
+                    }
                 }
 
+                // ── Search capsule ─────────────────────────────────────
                 Rectangle {
-                    anchors.fill: parent
+                    id: searchBox
+                    anchors.top: header.bottom
+                    anchors.topMargin: 12
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 46
                     radius: height / 2
                     color: Theme.ios
-                        ? Theme.iosGlassStrong
-                        : Theme.alpha(Theme.surface, 0.97)
-                    border.width: Theme.ios ? 0 : 1.5
-                    border.color: win.hasQuery
-                        ? Theme.alpha(Theme.accent, 0.9)
-                        : Theme.alpha(Theme.border, 0.85)
-                    clip: true
-                    Behavior on border.color { ColorAnimation { duration: 140 } }
+                        ? Theme.iosFill
+                        : Theme.alpha(Theme.surfaceHigh, 0.68)
+                    border.width: Theme.ios
+                        ? (input.activeFocus ? 1 : 0)
+                        : (input.activeFocus || win.hasQuery ? 1.5 : 1)
+                    border.color: win.hasQuery || input.activeFocus
+                        ? Theme.alpha(Theme.accent, Theme.ios ? 0.55 : 0.85)
+                        : Theme.alpha(Theme.border, 0.55)
 
-                    GlassOverlay { visible: Theme.ios }
+                    Behavior on border.color { ColorAnimation { duration: 140 } }
+                    Behavior on color { ColorAnimation { duration: 140 } }
 
                     Rectangle {
                         visible: !Theme.ios
@@ -233,200 +338,185 @@ PanelWindow {
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.045)
                     }
+
+                    Row {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 8
+                        spacing: 10
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "󰍉"
+                            color: win.hasQuery || input.activeFocus
+                                ? (Theme.ios ? Theme.text : Theme.accent)
+                                : Theme.muted
+                            font.family: Theme.iconFont
+                            font.pixelSize: 18
+                            Behavior on color { ColorAnimation { duration: 140 } }
+                        }
+
+                        Item {
+                            width: parent.width - 18 - 10 - 10 - clearBtn.width - 20
+                            height: parent.height
+
+                            TextInput {
+                                id: input
+                                anchors.fill: parent
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.text
+                                selectionColor: Theme.alpha(Theme.accent, 0.45)
+                                selectedTextColor: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 15
+                                font.weight: Font.Medium
+                                clip: true
+                                selectByMouse: true
+                                focus: true
+                                text: win.query
+
+                                onTextChanged: {
+                                    if (win.query !== text) {
+                                        win.query = text;
+                                        win.selectedIndex = 0;
+                                        Qt.callLater(() => {
+                                            grid.scrollToTop();
+                                            grid.ensureSelectedVisible();
+                                        });
+                                    }
+                                }
+
+                                Keys.onPressed: event => {
+                                    if (event.key === Qt.Key_Escape) {
+                                        win.close();
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Return
+                                            || event.key === Qt.Key_Enter) {
+                                        win.launchSelected();
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Left) {
+                                        win.moveSelection(-1);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Right) {
+                                        win.moveSelection(1);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Up) {
+                                        win.moveByGrid(-win.gridColumns);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Down) {
+                                        win.moveByGrid(win.gridColumns);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_PageUp) {
+                                        win.moveByGrid(-win.gridColumns * 2);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_PageDown) {
+                                        win.moveByGrid(win.gridColumns * 2);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Home) {
+                                        win.jumpSelection(0);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_End) {
+                                        win.jumpSelection(win.results.length - 1);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Tab
+                                            || event.key === Qt.Key_Backtab) {
+                                        win.moveSelection(
+                                            event.key === Qt.Key_Backtab
+                                                || (event.modifiers & Qt.ShiftModifier)
+                                                ? -1 : 1);
+                                        event.accepted = true;
+                                    } else if (event.key === Qt.Key_Delete
+                                            && (event.modifiers & Qt.ControlModifier)) {
+                                        input.selectAll();
+                                        event.accepted = true;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                visible: input.text.length === 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Search apps"
+                                color: Theme.alpha(Theme.muted, 0.85)
+                                font.family: Theme.fontFamily
+                                font.pixelSize: 15
+                                font.weight: Font.Normal
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton
+                                z: -1
+                                onPressed: input.forceActiveFocus()
+                            }
+                        }
+
+                        IconButton {
+                            id: clearBtn
+                            visible: win.query.length > 0
+                            icon: "󰅖"
+                            iconSize: 12
+                            buttonSize: 28
+                            bordered: true
+                            anchors.verticalCenter: parent.verticalCenter
+                            onClicked: win.clearQuery()
+                        }
+                    }
                 }
 
+                // ── App grid ───────────────────────────────────────────
+                AppDrawer {
+                    id: grid
+                    anchors.top: searchBox.bottom
+                    anchors.topMargin: 10
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: footer.top
+                    anchors.bottomMargin: 8
+                    results: win.results
+                    selectedIndex: win.selectedIndex
+                    columns: win.gridColumns
+                    uiScale: 1
+                    revealProgress: win.p
+
+                    onAppClicked: app => LauncherService.launch(app)
+                }
+
+                // ── Footer hint / selection ────────────────────────────
                 Item {
-                    id: inputContent
-                    anchors.fill: parent
-                    opacity: win.contentFade
-                    clip: true
+                    id: footer
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 18
 
                     Text {
                         anchors.left: parent.left
-                        anchors.leftMargin: 18 * win.s
+                        anchors.right: hint.left
+                        anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "󰍉"
-                        color: Theme.ios
-                            ? (win.hasQuery ? Theme.text : Theme.muted)
-                            : (win.hasQuery ? Theme.accent : Theme.muted)
-                        font.family: Theme.iconFont
-                        font.pixelSize: Math.round(18 * win.s)
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                    }
-
-                    TextInput {
-                        id: input
-                        anchors.fill: parent
-                        anchors.leftMargin: 48 * win.s
-                        anchors.rightMargin: 48 * win.s
-                        horizontalAlignment: TextInput.AlignHCenter
-                        verticalAlignment: TextInput.AlignVCenter
-                        color: Theme.text
-                        selectionColor: Theme.alpha(Theme.accent, 0.45)
-                        selectedTextColor: Theme.text
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(17 * win.s)
-                        font.weight: Font.Medium
-                        clip: false
-                        focus: true
-                        selectByMouse: true
-                        cursorVisible: win.query.length > 0
-                        text: win.query
-
-                        onTextChanged: {
-                            if (win.query !== text) {
-                                win.query = text;
-                                win.selectedIndex = 0;
-                            }
-                        }
-
-                        Keys.onPressed: event => {
-                            if (event.key === Qt.Key_Escape) {
-                                win.close();
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                win.launchSelected();
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
-                                win.moveSelection(-1);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
-                                win.moveSelection(1);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_PageUp) {
-                                win.moveSelection(-5);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_PageDown) {
-                                win.moveSelection(5);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Home) {
-                                win.jumpSelection(0);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_End) {
-                                win.jumpSelection(win.results.length - 1);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Tab) {
-                                win.moveSelection((event.modifiers & Qt.ShiftModifier) ? -1 : 1);
-                                event.accepted = true;
-                            } else if (event.key === Qt.Key_Backtab) {
-                                win.moveSelection(-1);
-                                event.accepted = true;
-                            }
-                        }
-                    }
-
-                    Text {
-                        visible: input.text.length === 0
-                        anchors.centerIn: parent
-                        text: "Search apps…"
-                        color: Theme.alpha(Theme.muted, 0.85)
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Math.round(16 * win.s)
-                        font.weight: Font.Normal
-                    }
-
-                    Rectangle {
-                        visible: win.hasQuery && win.results.length > 0
-                        anchors.right: parent.right
-                        anchors.rightMargin: 14 * win.s
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 26 * win.s
-                        height: 22 * win.s
-                        radius: Theme.ios ? 8 * win.s : 8 * win.s
-                        color: Theme.ios
-                            ? Theme.iosFill
-                            : Theme.alpha(Theme.accent, 0.18)
-                        border.width: Theme.ios ? 0 : 1
-                        border.color: Theme.alpha(Theme.accent, 0.45)
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: "↵"
-                            color: Theme.ios ? Theme.text : Theme.accent
-                            font.family: Theme.monoFont
-                            font.pixelSize: Math.round(12 * win.s)
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton
-                        onPressed: input.forceActiveFocus()
-                        onWheel: wheel => {
-                            win.moveSelection(wheel.angleDelta.y > 0 ? -1 : 1);
-                            wheel.accepted = true;
-                        }
-                        z: -1
-                    }
-                }
-            }
-
-            // Caption: selected app name plus a compact keyboard hint/status.
-            Item {
-                id: caption
-                visible: win.results.length > 0
-                opacity: win.contentFade
-                width: 420 * win.s
-                height: captionCol.implicitHeight + 14 * win.s
-                x: win.cx - width / 2
-                y: win.captionY + (1 - win.p) * 16 * win.s
-                z: 25
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Theme.ios ? 20 * win.s : 14 * win.s
-                    color: Theme.ios
-                        ? Theme.iosGlass
-                        : Theme.alpha(Theme.surface, 0.9)
-                    border.width: 1
-                    border.color: Theme.ios
-                        ? Theme.iosGlassBorder
-                        : Theme.alpha(Theme.border, 0.5)
-
-                    GlassOverlay { visible: Theme.ios }
-                }
-
-                Column {
-                    id: captionCol
-                    anchors.centerIn: parent
-                    width: parent.width - 28 * win.s
-                    spacing: 3 * win.s
-
-                    Text {
-                        width: parent.width
-                        visible: text.length > 0
                         text: {
                             if (win.selectedApp)
                                 return win.selectedApp.name;
                             if (win.hasQuery)
                                 return "No apps match “" + win.query.trim() + "”";
-                            return "";
+                            return "Scroll to browse all apps";
                         }
-                        color: Theme.text
+                        color: Theme.muted
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.round((Theme.ios ? 15 : 14) * win.s)
-                        font.weight: Font.DemiBold
-                        horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: 10
+                        font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
 
                     Text {
-                        width: parent.width
-                        text: {
-                            if (win.results.length === 0)
-                                return "Try another name or keyword";
-                            if (win.hasQuery)
-                                return (win.selectedIndex + 1) + " / " + win.results.length
-                                    + "  ·  ← → browse  ·  ↵ launch  ·  esc close";
-                            return "Type to search  ·  ← → browse  ·  ↵ launch  ·  esc close";
-                        }
-                        color: Theme.alpha(Theme.muted, 0.96)
+                        id: hint
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Type to search · arrows move · ↵ open · esc close"
+                        color: Theme.alpha(Theme.muted, 0.9)
                         font.family: Theme.fontFamily
-                        font.pixelSize: Math.max(9, Math.round(11 * win.s))
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
+                        font.pixelSize: 9
                     }
                 }
             }

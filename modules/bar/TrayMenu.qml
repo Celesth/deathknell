@@ -19,6 +19,11 @@ PanelWindow {
         && UiState.overlayScreen === win.screenName
     readonly property real uiScale: Theme.scale
 
+    property real progress: 0
+    property bool closing: false
+    readonly property bool panelShown: win.open || win.closing || win.progress > 0
+    readonly property real p: Math.max(0, Math.min(1, win.progress))
+
     // Entries of a submenu currently open; empty = the app's top-level menu.
     property var stack: []
 
@@ -35,9 +40,37 @@ PanelWindow {
     readonly property real iconSlot: win.hasChecks ? 22 : 0
 
     onOpenChanged: {
-        if (win.open)
+        if (win.open) {
+            win.closing = false;
+            win.stack = [];
+            progressAnim.stop();
+            progressAnim.duration = 190;
+            progressAnim.easing.type = Easing.OutCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 1;
+            progressAnim.start();
             Qt.callLater(scope.forceActiveFocus);
-        win.stack = [];
+        } else if (win.visible || win.closing) {
+            win.closing = true;
+            progressAnim.stop();
+            progressAnim.duration = 140;
+            progressAnim.easing.type = Easing.InCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 0;
+            progressAnim.start();
+        }
+    }
+
+    NumberAnimation {
+        id: progressAnim
+        target: win
+        property: "progress"
+        onFinished: {
+            if (!win.open) {
+                win.closing = false;
+                win.progress = 0;
+            }
+        }
     }
 
     Connections {
@@ -55,7 +88,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
-    visible: win.open
+    visible: win.panelShown
     exclusionMode: ExclusionMode.Ignore
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -89,7 +122,11 @@ PanelWindow {
             y: Math.min(win.height - height * win.uiScale - 8, UiState.trayMenuY)
             width: win.menuWidth
             height: column.implicitHeight + 14
-            scale: win.uiScale
+            scale: win.uiScale * (0.94 + 0.06 * win.p)
+            opacity: Math.min(1, win.p * 1.2)
+            transform: Translate {
+                y: -(1 - win.p) * 6 * win.uiScale
+            }
             transformOrigin: Item.TopLeft
             radius: Theme.ios ? 18 : 12
             color: Theme.ios ? Theme.alpha(Theme.canvas, 0.97) : Theme.surface

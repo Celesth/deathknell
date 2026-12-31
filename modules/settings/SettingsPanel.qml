@@ -18,6 +18,10 @@ PanelWindow {
     readonly property int panelWidth: Math.min(660, (win.width - 80) / win.uiScale)
     readonly property int panelHeight: Math.min(800, (win.height - 80) / win.uiScale)
 
+    property real progress: 0
+    property bool closing: false
+    readonly property bool shown: win.open || win.closing || win.progress > 0
+    readonly property real p: Math.max(0, Math.min(1, win.progress))
     property string query: ""
 
     readonly property string secAppearance: "appearance"
@@ -67,11 +71,38 @@ PanelWindow {
 
     onOpenChanged: {
         if (win.open) {
+            win.closing = false;
             win.resetSearch();
+            progressAnim.stop();
+            progressAnim.duration = Theme.ios ? 360 : 300;
+            progressAnim.easing.type = Easing.OutCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 1;
+            progressAnim.start();
             Qt.callLater(win.grabFocus);
+        } else if (win.visible || win.closing) {
+            win.closing = true;
+            progressAnim.stop();
+            progressAnim.duration = 210;
+            progressAnim.easing.type = Easing.InCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 0;
+            progressAnim.start();
         }
     }
-    onVisibleChanged: if (win.visible) Qt.callLater(win.grabFocus)
+    onVisibleChanged: if (win.visible && win.open) Qt.callLater(win.grabFocus)
+
+    NumberAnimation {
+        id: progressAnim
+        target: win
+        property: "progress"
+        onFinished: {
+            if (!win.open) {
+                win.closing = false;
+                win.progress = 0;
+            }
+        }
+    }
 
     function setDirectory() {
         const p = dirField.text.trim();
@@ -94,7 +125,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
-    visible: win.open
+    visible: win.shown
     exclusionMode: ExclusionMode.Ignore
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -116,6 +147,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             color: Theme.alpha("#000000", 0.5)
+            opacity: win.p
 
             MouseArea {
                 anchors.fill: parent
@@ -128,7 +160,12 @@ PanelWindow {
             width: win.panelWidth
             height: win.panelHeight
             anchors.centerIn: parent
-            scale: win.uiScale
+            transformOrigin: Item.Center
+            scale: win.uiScale * (0.94 + 0.06 * win.p)
+            opacity: Math.min(1, win.p * 1.18)
+            transform: Translate {
+                y: (1 - win.p) * 22 * win.uiScale
+            }
             radius: Theme.ios ? 30 : 28
             color: Theme.alpha(Theme.canvas, 0.98)
             border.width: 1

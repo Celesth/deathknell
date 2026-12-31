@@ -20,7 +20,7 @@ PanelWindow {
     readonly property int toastWidth: Math.min(360, (win.screenWidth - 28) / win.uiScale)
     readonly property bool visibleToasts: NotificationService.toasts.length > 0
         && !UiState.notificationsOpen && !UiState.settingsOpen && !UiState.wallpaperOpen
-        && !UiState.trayMenuOpen
+        && !UiState.trayMenuOpen && !UiState.launcherOpen && !UiState.quickTilesOpen
 
     anchors {
         top: true

@@ -67,7 +67,7 @@ PanelWindow {
             activeTitle: win.activeTitle
         }
 
-        // iOS-style bar: clock + workspaces left, Dynamic Island centre,
+        // iOS-style bar: clock + workspaces left, inline title/media centre,
         // unified glass status dock right.
         IosBar {
             id: iosBar

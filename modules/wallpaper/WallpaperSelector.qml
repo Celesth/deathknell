@@ -22,6 +22,11 @@ PanelWindow {
     readonly property int panelHeight: Math.min((win.height - 80) / win.uiScale,
         Math.max(340, 194 + win.rows * win.cellHeight))
 
+    property real progress: 0
+    property bool closing: false
+    readonly property bool panelShown: win.open || win.closing || win.progress > 0
+    readonly property real p: Math.max(0, Math.min(1, win.progress))
+
     readonly property real screenAspect: (win.screen && win.screen.height > 0)
         ? win.screen.width / win.screen.height
         : 16 / 9
@@ -88,14 +93,40 @@ PanelWindow {
 
     onOpenChanged: {
         if (win.open) {
-            WallpaperService.refresh();
-            Qt.callLater(win.grabFocus);
-        } else {
+            win.closing = false;
             win.query = "";
             win.cropPath = "";
+            WallpaperService.refresh();
+            progressAnim.stop();
+            progressAnim.duration = Theme.ios ? 360 : 300;
+            progressAnim.easing.type = Easing.OutCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 1;
+            progressAnim.start();
+            Qt.callLater(win.grabFocus);
+        } else if (win.visible || win.closing) {
+            win.closing = true;
+            progressAnim.stop();
+            progressAnim.duration = 210;
+            progressAnim.easing.type = Easing.InCubic;
+            progressAnim.from = win.progress;
+            progressAnim.to = 0;
+            progressAnim.start();
         }
     }
-    onVisibleChanged: if (win.visible) Qt.callLater(win.grabFocus)
+    onVisibleChanged: if (win.visible && win.open) Qt.callLater(win.grabFocus)
+
+    NumberAnimation {
+        id: progressAnim
+        target: win
+        property: "progress"
+        onFinished: {
+            if (!win.open) {
+                win.closing = false;
+                win.progress = 0;
+            }
+        }
+    }
 
     Connections {
         target: UiState
@@ -115,7 +146,7 @@ PanelWindow {
         right: true
     }
     color: "transparent"
-    visible: win.open
+    visible: win.panelShown
     exclusionMode: ExclusionMode.Ignore
 
     WlrLayershell.layer: WlrLayer.Overlay
@@ -137,6 +168,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             color: Theme.alpha("#000000", 0.46)
+            opacity: win.p
 
             MouseArea {
                 anchors.fill: parent
@@ -154,7 +186,12 @@ PanelWindow {
             width: win.panelWidth
             height: win.panelHeight
             anchors.centerIn: parent
-            scale: win.uiScale
+            transformOrigin: Item.Center
+            scale: win.uiScale * (0.94 + 0.06 * win.p)
+            opacity: Math.min(1, win.p * 1.18)
+            transform: Translate {
+                y: (1 - win.p) * 22 * win.uiScale
+            }
             radius: Theme.ios ? 30 : 24
             color: Theme.ios
                 ? Theme.alpha(Theme.canvas, 0.97)

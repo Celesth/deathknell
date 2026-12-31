@@ -6,7 +6,7 @@ import qs.modules.bar
 // iOS-mode bar layout, modelled on the iOS/iPadOS status bar and Dynamic
 // Island:
 //   left   clock (time on the left, like iOS) + segmented workspace switcher
-//   centre Dynamic Island (window title + live now-playing activity)
+//   centre window title + live now-playing, inline without a separate capsule
 //   right  one liquid-glass status dock: tray, bell, wallpaper, settings
 //
 // Rendered at design resolution and scaled by uiScale from the top-left so the
@@ -22,8 +22,8 @@ Item {
     scale: root.uiScale
     transformOrigin: Item.TopLeft
 
-    readonly property real islandMaxWidth: Math.max(180,
-        Math.min(600, root.width - leftRow.width - rightDock.width - 64))
+    readonly property real centerMaxWidth: Math.max(180,
+        Math.min(620, root.width - leftRow.width - rightDock.width - 72))
 
     Row {
         id: leftRow
@@ -39,12 +39,12 @@ Item {
         }
     }
 
-    IslandPill {
-        id: island
+    BarCenter {
+        id: centerContent
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         title: root.activeTitle
-        maxWidth: root.islandMaxWidth
+        maxWidth: root.centerMaxWidth
     }
 
     // Unified floating glass status dock, in the style of the iOS bottom bar

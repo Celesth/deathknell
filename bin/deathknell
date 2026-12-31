@@ -54,12 +54,13 @@ Shell
 
 Bar / overlays
   bar toggle|show|hide|status
-  settings toggle|show|hide
+  settings toggle|show|hide|open|close
   notifications toggle|open|close
   notifications clear | dismiss <key> | dnd [on|off|toggle] | status
   notifications send <summary> [body]
   tray [items|count|activate <id>]
   launcher toggle|open|close|status
+  quicktiles toggle|open|close|status
   wallpaper picker|close
 
 Wallpaper
@@ -356,8 +357,8 @@ case "$cmd" in
         sub="${1:-toggle}"
         case "$sub" in
             toggle) ipc settings toggle ;;
-            show) ipc settings open ;;
-            hide) ipc settings close ;;
+            show | open) ipc settings open ;;
+            hide | close) ipc settings close ;;
             *) die "unknown settings command: $sub" ;;
         esac
         ;;
@@ -370,6 +371,14 @@ case "$cmd" in
             toggle | open | close) ipc launcher "$sub" ;;
             status) ipc launcher status | pretty ;;
             *) die "unknown launcher command: $sub" ;;
+        esac
+        ;;
+    quicktiles | tiles | controlcenter)
+        sub="${1:-toggle}"
+        case "$sub" in
+            toggle | open | close) ipc quicktiles "$sub" ;;
+            status) ipc quicktiles status | pretty ;;
+            *) die "unknown quicktiles command: $sub" ;;
         esac
         ;;
     audio) audio_cmd "$@" ;;
@@ -387,7 +396,7 @@ case "$cmd" in
         sub="${1:-status}"
         case "$sub" in
             dark | light | toggle) ipc theme mode "$sub" ;;
-            ios) ipc theme ios "${1:-toggle}" ;;
+            ios) ipc theme ios "${2:-toggle}" ;;
             status) ipc theme status | pretty ;;
             *) die "unknown theme command: $sub" ;;
         esac

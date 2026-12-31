@@ -12,7 +12,8 @@ shell.qml
 ├── modules/wallpaper        full-screen wallpaper picker
 ├── modules/settings         settings overlay
 ├── modules/notifications    centre panel + toasts
-├── modules/launcher         SUPER launcher: compact cover-flow app carousel
+├── modules/launcher         SUPER launcher: HyperOS-style app drawer
+├── modules/quicktiles       corner-swipe Quick Tiles control centre
 ├── services/                config, theme, wallpaper, audio, MPRIS, recording
 ├── components/              capsule / switch / slider / text field primitives
 ├── ipc/                     Quickshell IPC targets
@@ -76,6 +77,7 @@ SUPER + I               deathknell settings toggle
 SUPER + A               deathknell settings show
 SUPER + B               deathknell bar toggle
 SUPER + N               deathknell notifications toggle
+SUPER + C               deathknell quicktiles toggle
 SUPER + SHIFT + N       deathknell notifications dnd toggle
 SUPER + R               deathknell recording toggle screen config
 SUPER + CTRL + R        deathknell recording toggle screen config
@@ -96,11 +98,11 @@ inner rim. Everything lives inside that single shelf:
   glides between slots (occupied workspaces get an accent dot), a hairline
   divider, and a stacked clock (`h:mm AM/PM` over `weekday, day month`; switch
   to 24-hour in Settings).
-- **Centre**: a raised accent-tinted **Super Island** for the focused window's
-  title. When a player is active it expands with a springy morph into a live
-  now-playing activity showing artwork, track/artist, playing indicator and
-  previous / play-pause / next controls. Hidden when neither title nor media
-  is shown.
+- **Centre**: the focused window's title sits inline on the main shelf itself
+  (no separate capsule or island). When a player is active, compact
+  now-playing controls appear beside it inline: artwork, track/artist, playing
+  indicator and previous / play-pause / next controls. Hidden when neither
+  title nor media is shown.
 - **Right**: the system tray embedded directly in the shelf (only appears when
   an app publishes a StatusNotifier icon; left click activates, right click
   opens the app's DBus menu, the wheel scrolls) followed by squircle
@@ -109,36 +111,60 @@ inner rim. Everything lives inside that single shelf:
   picker, and settings. Tiles lift on hover and squish on press.
 
 In iOS UI mode the bar switches to separate liquid-glass capsules instead: the
-clock and a segmented workspace control on the left, a near-black Dynamic
-Island in the centre (title + compact live now-playing), and one unified glass
-status dock on the right.
+clock and a segmented workspace control on the left, the window title and
+compact live now-playing inline in the centre (no dedicated title island), and
+one unified glass status dock on the right.
 
 The bar stores its settings in `~/.config/deathknell/config.json`
 (created on first start). The settings overlay groups options into Material-style
 cards and has a centred global search that filters every card live. Its **UI
 size** slider scales the bar, wallpaper picker and settings panel live.
 
-## Launcher
+## Launcher (app drawer)
 
-Tap **SUPER** (either side) to open deathknell's own launcher centred at the
-pointer's position. A centred search capsule sits above a compact cover-flow
-deck of app cards: five fixed card slots keep the selected app in focus with
-its neighbours dimmed to either side, and the deck wraps around the results.
-Opening morphs the search capsule out of a small pill at the pointer while the
-cards fan out with a staggered cascade; closing reverses the same animation.
-The launcher is entirely static — no physics loop, no per-frame timer and no
-canvas repaints — so it costs only the visible cards when open and nothing
-when closed.
+Tap **SUPER** (either side) to open deathknell's own HyperOS-style app drawer.
+A large frosted-glass sheet slides and scales into the centre of the active
+monitor under the bar, with a search capsule at the top and a six-column grid
+of squircle app tiles below. Opening eases out while the tiles cascade in with
+a short stagger; closing eases in and reverses the motion. Only the visible
+grid rows are instantiated by `GridView`, and there is no physics loop or
+canvas repaint, so the drawer is cheap when open and idle when closed.
 
-Type in the capsule to filter; the best matches slide into the deck and the
-selected card is highlighted. `←` / `→`, `↑` / `↓`, `Tab` / `Shift + Tab` and
-`PgUp` / `PgDn` cycle the results, `Home` / `End` jump to the ends, `Enter`
-launches the selected app, clicking a card launches it, and the mouse wheel
-also steps through results. `Esc` or clicking outside closes the launcher.
-With no query, the whole app list is browsable in alphabetical order.
+Type to filter; the best matches fill the grid and the selected tile is
+highlighted. `←` / `→`, `↑` / `↓`, `Tab` / `Shift + Tab`, `PgUp` / `PgDn` and
+`Home` / `End` move the selection, `Enter` launches it, clicking a tile
+launches that app, and the mouse wheel scrolls the grid. `Esc` or clicking
+outside closes the drawer. With no query, the whole app list is browsable in
+alphabetical order. The sheet is listed in the Hyprland blur layer rule so the
+desktop behind it is softly blurred.
 
 `deathknell launcher toggle|open|close|status` drives the same overlay; `SUPER`
 is bound to `deathknell launcher toggle`.
+
+## Quick Tiles
+
+Swipe **down from the top-right corner** with the mouse (or press `SUPER + C`,
+or run `deathknell quicktiles toggle`) to pull down the Quick Tiles control
+centre. A slim invisible hot corner sits in the top-right margin so bar
+buttons stay clickable, and the panel drops in with a smooth ease-out and
+slides away with ease-in.
+
+The panel gathers the shell's common actions in one frosted sheet:
+
+- **Record Screen / Record Region** — start `wf-recorder` for the full display
+  or a `slurp` region, with a live elapsed timer; tap while recording to stop.
+- **Screenshot / Screenshot Region** — capture with `grim` (or `slurp` for a
+  region); the panel closes first so it never appears in the capture. Right
+  click the Screenshot tile for a region capture.
+- **Compact toggles** — do-not-disturb, dark/light theme, iOS UI mode and bar
+  visibility.
+- **Volume** — mute button and live output slider.
+- **Shortcuts** — jump to the wallpaper picker, app drawer or settings.
+- A status line shows the active recording, last screenshot or any error. The
+  panel hides notifications and can be dismissed with `Esc` or by clicking
+  outside.
+
+`deathknell quicktiles toggle|open|close|status` drives the same panel over IPC.
 
 ## iOS UI mode
 
@@ -147,11 +173,11 @@ the shell to an iOS-inspired design in both dark and light themes:
 
 - flat grouped cards with uppercase section headers and hairline row dividers
   in Settings, the wallpaper picker, notifications and tray menus;
-- liquid-glass capsules in the bar, search field and launcher caption, with
-  plain monochrome glyphs instead of filled Material surfaces. The iOS bar puts
-  the clock and a segmented workspace control on the left, a near-black Dynamic
-  Island (window title + compact now-playing) in the centre, and a single
-  unified status dock (tray, bell, wallpaper, settings) on the right;
+- liquid-glass capsules in the bar, search field and panels, with plain
+  monochrome glyphs instead of filled Material surfaces. The iOS bar puts the
+  clock and a segmented workspace control on the left, the window title and
+  compact now-playing inline in the centre, and a single unified status dock
+  (tray, bell, wallpaper, settings) on the right;
 - wide green iOS switches with a stretch-on-press thumb, and sliding pill
   segmented controls for Dark / Light and other choices;
 - a true monochrome matugen palette (`scheme-monochrome`) for both dark and
@@ -342,12 +368,13 @@ Everything goes through Quickshell IPC:
 deathknell start | stop | restart | status | reload | quit
 
 deathknell bar toggle|show|hide|status
-deathknell settings toggle|show|hide
+deathknell settings toggle|show|hide|open|close
 deathknell notifications toggle|open|close
 deathknell notifications clear|dismiss <key>|dnd [on|off|toggle]|status
 deathknell notifications send <summary> [body]
 deathknell tray items|count|activate <id>
 deathknell launcher toggle|open|close|status
+deathknell quicktiles toggle|open|close|status
 
 deathknell wallpaper list
 deathknell wallpaper set 3
@@ -447,7 +474,7 @@ picker/settings overlays. If you are starting from scratch:
 
 ```lua
 hl.layer_rule({ name = "deathknell-no-anim", match = { namespace = "^deathknell-" }, no_anim = true })
-hl.layer_rule({ name = "deathknell-overlay-blur", match = { namespace = "^deathknell-(wallpaper|settings)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35 })
+hl.layer_rule({ name = "deathknell-overlay-blur", match = { namespace = "^deathknell-(wallpaper|settings|launcher|quicktiles)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35 })
 hl.layer_rule({ name = "deathknell-bar", blur = true })
 ```
 

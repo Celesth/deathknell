@@ -5,6 +5,7 @@ import qs.modules.wallpaper
 import qs.modules.settings
 import qs.modules.notifications
 import qs.modules.launcher
+import qs.modules.quicktiles
 import qs.services
 import qs.ipc
 
@@ -53,6 +54,16 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
         Launcher {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        QuickTilesPanel {}
+    }
+
+    Variants {
+        model: Quickshell.screens
+        QuickTilesGesture {}
     }
 
     Ipc {}

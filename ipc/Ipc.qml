@@ -302,6 +302,32 @@ Item {
     }
 
     IpcHandler {
+        target: "quicktiles"
+
+        function toggle(): string {
+            UiState.toggleQuickTiles();
+            return UiState.quickTilesOpen ? "open" : "closed";
+        }
+
+        function open(): string {
+            UiState.openQuickTiles();
+            return "open";
+        }
+
+        function close(): string {
+            UiState.closeQuickTiles();
+            return "closed";
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                open: UiState.quickTilesOpen,
+                screen: UiState.overlayScreen
+            });
+        }
+    }
+
+    IpcHandler {
         target: "recording"
 
         function start(mode: string, audio: string): string {
