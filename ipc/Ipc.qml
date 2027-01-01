@@ -25,8 +25,15 @@ Item {
             return "hidden";
         }
 
+        function style(value: string): string {
+            return WallpaperService.setBarStyle(value);
+        }
+
         function status(): string {
-            return JSON.stringify({visible: UiState.barVisible});
+            return JSON.stringify({
+                visible: UiState.barVisible,
+                style: Theme.barStyle
+            });
         }
     }
 

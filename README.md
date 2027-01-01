@@ -115,6 +115,32 @@ clock and a segmented workspace control on the left, the window title and
 compact live now-playing inline in the centre (no dedicated title island), and
 one unified glass status dock on the right.
 
+### Caelestia sidebar layout
+
+Settings → Appearance → **Bar layout** (or `deathknell bar style caelestia`)
+switches the bar to a Caelestia-inspired vertical sidebar on the left edge,
+blurred behind by Hyprland. Floating rounded islands stack downwards:
+
+- the Arch launcher logo at the top (tap to open the app drawer);
+- a vertical workspace capsule of five shape markers (tiny dots for empty,
+  soft squares for occupied, a primary pill sliding behind the focused one),
+  with scroll-to-switch;
+- the focused window's app glyph above a 90°-rotated, elided title centred in
+  the spare height;
+- an optional compact vertical now-playing capsule (artwork plus previous /
+  play-pause / next);
+- the SystemTray icons, the tertiary calendar + stacked hour / minute clock,
+  and a status capsule with audio (click mute, scroll volume), Wi-Fi,
+  Bluetooth and laptop battery;
+- a quick-actions capsule (notification bell with unread badge, wallpaper
+  picker, settings) and the power button opening the fuzzel power menu.
+
+`deathknell bar style hyperos` returns to the top shelf; `deathknell bar style
+toggle` flips between them, and `bar.style` is stored in `config.json`. iOS UI
+mode always keeps its own glass bar regardless of this setting. The choice is
+also exposed over IPC (`bar style <hyperos|caelestia|toggle>`) and in the
+Settings search.
+
 The bar stores its settings in `~/.config/deathknell/config.json`
 (created on first start). The settings overlay groups options into Material-style
 cards and has a centred global search that filters every card live. Its **UI
@@ -368,6 +394,7 @@ Everything goes through Quickshell IPC:
 deathknell start | stop | restart | status | reload | quit
 
 deathknell bar toggle|show|hide|status
+deathknell bar style hyperos|caelestia|toggle
 deathknell settings toggle|show|hide|open|close
 deathknell notifications toggle|open|close
 deathknell notifications clear|dismiss <key>|dnd [on|off|toggle]|status
@@ -426,6 +453,7 @@ deathknell audio status | jq -r .volume
   "bar": {
     "height": 40,
     "margin": 8,
+    "style": "hyperos",
     "showMedia": true,
     "showTitle": true,
     "showTray": true,
@@ -474,7 +502,7 @@ picker/settings overlays. If you are starting from scratch:
 
 ```lua
 hl.layer_rule({ name = "deathknell-no-anim", match = { namespace = "^deathknell-" }, no_anim = true })
-hl.layer_rule({ name = "deathknell-overlay-blur", match = { namespace = "^deathknell-(wallpaper|settings|launcher|quicktiles)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35 })
+hl.layer_rule({ name = "deathknell-overlay-blur", match = { namespace = "^deathknell-(wallpaper|settings|launcher|quicktiles|caelestia-bar)$" }, blur = true, blur_popups = true, ignore_alpha = 0.35 })
 hl.layer_rule({ name = "deathknell-bar", blur = true })
 ```
 

@@ -55,8 +55,15 @@ Singleton {
     readonly property color accentContainer: root.palette.primaryContainer
     readonly property color accentContainerText: root.palette.onPrimaryContainer
     readonly property color secondary: root.palette.secondary
+    readonly property color tertiary: root.palette.tertiary || root.palette.secondary
     readonly property color danger: root.palette.error
     readonly property color dangerText: root.palette.onError
+
+    // HyperOS shelf by default, iOS capsules in iOS mode, or the optional
+    // Caelestia-style vertical sidebar (ui.ios always wins).
+    readonly property string barStyle: root.ios
+        ? "ios"
+        : (Config.bar.style === "caelestia" ? "caelestia" : "hyperos")
 
     // iOS design tokens (see IosComponents.kt): grouped flat cards, plain
     // monochrome glyphs, liquid-glass capsules, wide green switch and

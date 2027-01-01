@@ -36,9 +36,10 @@ PanelWindow {
     margins.top: 0
     implicitHeight: (Config.bar.height + Config.bar.margin * 2) * win.uiScale
     color: "transparent"
-    visible: UiState.barVisible
+    readonly property bool active: UiState.barVisible && Theme.barStyle !== "caelestia"
+    visible: win.active
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: UiState.barVisible ? implicitHeight : 0
+    exclusiveZone: win.active ? implicitHeight : 0
 
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "deathknell-bar"

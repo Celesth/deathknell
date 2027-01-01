@@ -21,6 +21,7 @@ Singleton {
         bar: {
             height: 40,
             margin: 8,
+            style: "hyperos",
             showMedia: true,
             showTitle: true,
             showTray: true,
@@ -80,6 +81,7 @@ Singleton {
             bar: {
                 height: 40,
                 margin: 8,
+                style: "hyperos",
                 showMedia: true,
                 showTitle: true,
                 showTray: true,

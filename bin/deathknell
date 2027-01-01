@@ -54,6 +54,7 @@ Shell
 
 Bar / overlays
   bar toggle|show|hide|status
+  bar style [hyperos|caelestia|toggle]   Bar layout (vertical Caelestia sidebar)
   settings toggle|show|hide|open|close
   notifications toggle|open|close
   notifications clear | dismiss <key> | dnd [on|off|toggle] | status
@@ -350,6 +351,7 @@ case "$cmd" in
             toggle | status) ipc bar "$sub" ;;
             show) ipc bar enable ;;
             hide) ipc bar disable ;;
+            style | layout) ipc bar style "${1:-toggle}" ;;
             *) die "unknown bar command: $sub" ;;
         esac
         ;;

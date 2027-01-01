@@ -405,12 +405,12 @@ PanelWindow {
                             icon: "󰒓"
                             title: "Appearance"
                             subtitle: "Bar, theme and shell surfaces"
-                            visible: win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowIos.searchText, rowUiScale.searchText, rowThemeMode.searchText])
+                            visible: win.anyMatch([rowBar.searchText, rowBarStyle.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowIos.searchText, rowUiScale.searchText, rowThemeMode.searchText])
 
                             SettingRow {
                                 id: rowBar
                                 label: "Bar"
-                                description: "Show the floating capsule bar"
+                                description: "Show the bar"
                                 keywords: "bar capsule top panel show hide visible"
                                 section: win.secAppearance
                                 visible: win.matches(searchText)
@@ -418,6 +418,31 @@ PanelWindow {
                                 ToggleSwitch {
                                     checked: UiState.barVisible
                                     onToggled: checked => UiState.barVisible = checked
+                                }
+                            }
+
+                            SettingRow {
+                                id: rowBarStyle
+                                label: "Bar layout"
+                                description: "HyperOS top shelf or Caelestia vertical sidebar (iOS UI mode uses its own glass bar)"
+                                keywords: "caelestia vertical left sidebar style layout shelf hyperos bar ios"
+                                section: win.secAppearance
+                                visible: win.matches(searchText)
+
+                                CapsuleButton {
+                                    label: "HyperOS"
+                                    active: Config.bar.style !== "caelestia"
+                                    enabled: !Theme.ios
+                                    buttonHeight: 30
+                                    onClicked: WallpaperService.setBarStyle("hyperos")
+                                }
+
+                                CapsuleButton {
+                                    label: "Caelestia"
+                                    active: Config.bar.style === "caelestia"
+                                    enabled: !Theme.ios
+                                    buttonHeight: 30
+                                    onClicked: WallpaperService.setBarStyle("caelestia")
                                 }
                             }
 
@@ -787,7 +812,7 @@ PanelWindow {
 
                 // Empty search state.
                 Item {
-                    visible: !win.anyMatch([rowBar.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowIos.searchText, rowUiScale.searchText, rowThemeMode.searchText, rowDirectory.searchText, rowBackend.searchText, rowPicker.searchText, rowVolume.searchText, rowScreenRec.searchText, rowScreenshots.searchText, rowRecAudio.searchText])
+                    visible: !win.anyMatch([rowBar.searchText, rowBarStyle.searchText, rowTray.searchText, rowBell.searchText, rowClock.searchText, rowDnd.searchText, rowMatugen.searchText, rowIos.searchText, rowUiScale.searchText, rowThemeMode.searchText, rowDirectory.searchText, rowBackend.searchText, rowPicker.searchText, rowVolume.searchText, rowScreenRec.searchText, rowScreenshots.searchText, rowRecAudio.searchText])
                     anchors.top: searchBox.bottom
                     anchors.topMargin: 16
                     anchors.left: parent.left

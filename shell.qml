@@ -28,6 +28,11 @@ ShellRoot {
 
     Variants {
         model: Quickshell.screens
+        CaelestiaBar {}
+    }
+
+    Variants {
+        model: Quickshell.screens
         WallpaperSelector {}
     }
 

@@ -12,8 +12,16 @@ Singleton {
     id: root
 
     // All launchable desktop entries, alphabetically. Plain objects wrapping
-    // the DesktopEntry so search fields are pre-lowercased and cheap to scan.
+    // the DesktopEntry so search fields are pre-lowercased and cheap to scan
+    // and icon paths are resolved once instead of per open/delegate.
     property var apps: []
+    // Prebuilt empty-query results and a one-entry query cache, mirroring
+    // Caelestia's preloaded app index so opening the drawer never rescans
+    // desktop entries or reallocates the full grid model.
+    property var allResults: []
+    property string cachedQuery: ""
+    property var cachedResults: []
+    property var cachedApps: null
     // True while `hyprctl cursorpos` is being queried for an open request.
     property bool locatingCursor: false
     // Whether the result of the in-flight cursor query should open the
@@ -45,11 +53,17 @@ Singleton {
                 genericName: generic,
                 comment: comment,
                 icon: String(e.icon || ""),
+                iconSource: Util.iconSource(String(e.icon || "")),
                 keywords: keywords,
+                nameLower: name.toLowerCase(),
+                genericLower: generic.toLowerCase(),
+                keywordsLower: keywords.toLowerCase(),
+                idLower: id.toLowerCase(),
                 haystack: (name + " " + generic + " " + keywords + " " + id).toLowerCase()
             });
         }
         list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+        root.allResults = list.map((app, i) => ({ app: app, appIndex: i, score: 0 }));
         root.apps = list;
     }
 
@@ -68,13 +82,15 @@ Singleton {
         const q = String(query || "").trim().toLowerCase();
         const list = root.apps;
         if (q.length === 0)
-            return list.map((app, i) => ({ app: app, appIndex: i, score: 0 }));
+            return root.allResults;
+        if (q === root.cachedQuery && root.cachedApps === list)
+            return root.cachedResults;
 
         const out = [];
         for (let i = 0; i < list.length; i++) {
             const app = list[i];
-            const name = app.name.toLowerCase();
-            const generic = app.genericName.toLowerCase();
+            const name = app.nameLower;
+            const generic = app.genericLower;
             let score = -1;
 
             if (name === q)
@@ -89,9 +105,9 @@ Singleton {
                 score = 600 - generic.length * 0.2;
             else if (generic.indexOf(q) !== -1)
                 score = 520;
-            else if (app.keywords.toLowerCase().indexOf(q) !== -1)
+            else if (app.keywordsLower.indexOf(q) !== -1)
                 score = 420;
-            else if (app.id.toLowerCase().indexOf(q) !== -1)
+            else if (app.idLower.indexOf(q) !== -1)
                 score = 360;
             else if (q.length >= 2 && root.isSubsequence(q, name))
                 score = 200 - name.length * 0.2;
@@ -101,6 +117,9 @@ Singleton {
         }
         out.sort((a, b) => b.score - a.score
             || a.app.name.localeCompare(b.app.name, undefined, { sensitivity: "base" }));
+        root.cachedQuery = q;
+        root.cachedApps = list;
+        root.cachedResults = out;
         return out;
     }
 
@@ -125,7 +144,10 @@ Singleton {
             UiState.closeLauncher();
             return "closed";
         }
-        root.refreshApps();
+        // The index is built once at shell startup and refreshed on
+        // DesktopEntries changes; opening only toggles the already-warm UI.
+        if (root.apps.length === 0)
+            root.refreshApps();
         root.pendingOpen = true;
         if (!cursorProc.running) {
             root.locatingCursor = true;

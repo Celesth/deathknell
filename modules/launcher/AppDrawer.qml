@@ -91,7 +91,7 @@ GridView {
                     anchors.centerIn: parent
                     width: Math.round(44 * root.uiScale)
                     height: Math.round(44 * root.uiScale)
-                    source: cell.app ? Util.iconSource(cell.app.icon) : ""
+                    source: cell.app ? (cell.app.iconSource || Util.iconSource(cell.app.icon)) : ""
                     sourceSize.width: Math.round(48 * root.uiScale)
                     sourceSize.height: Math.round(48 * root.uiScale)
                     fillMode: Image.PreserveAspectFit

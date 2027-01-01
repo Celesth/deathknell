@@ -316,6 +316,20 @@ Singleton {
         return on ? "on" : "off";
     }
 
+    function setBarStyle(value) {
+        let style = String(value || "").toLowerCase();
+        if (style === "sidebar" || style === "vertical")
+            style = "caelestia";
+        if (style === "shelf" || style === "top")
+            style = "hyperos";
+        if (style === "" || style === "toggle")
+            style = Config.bar.style === "caelestia" ? "hyperos" : "caelestia";
+        if (style !== "hyperos" && style !== "caelestia")
+            return "error: bar style must be hyperos, caelestia or toggle";
+        Config.set("bar.style", style);
+        return style;
+    }
+
     function setThemeMode(value) {
         let mode = String(value || "").toLowerCase();
         if (mode === "toggle")

@@ -48,7 +48,8 @@ PanelWindow {
     readonly property var selectedApp: win.selectedEntry ? win.selectedEntry.app : null
 
     function openFresh() {
-        LauncherService.refreshApps();
+        if (LauncherService.apps.length === 0)
+            LauncherService.refreshApps();
         win.query = "";
         input.text = "";
         win.selectedIndex = 0;
